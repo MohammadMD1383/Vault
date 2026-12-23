@@ -1,0 +1,129 @@
+name: Android release
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build optimized APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platform-tools platforms;android-37.2 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Resolve release version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+              echo "::error::Use a version tag such as v1.0.0"; exit 1
+            fi
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/master || { echo "::error::Release tags must point to master history"; exit 1; }
+            major=${BASH_REMATCH[1]}
+            minor=${BASH_REMATCH[2]}
+            patch=${BASH_REMATCH[3]}
+            code=$(( 1 + major * 1000000 + minor * 1000 + patch ))
+            (( code <= 2100000000 )) || exit 1
+            echo "CI_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+            echo "CI_VERSION_CODE=$code" >> "$GITHUB_ENV"
+            echo "APK_BASENAME=Vault-$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          else
+            echo "APK_BASENAME=Vault-release" >> "$GITHUB_ENV"
+          fi
+
+      - name: Test and assemble release (R8 + resource shrinking)
+        run: ./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Sign and verify APK
+        id: package
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$apk" && test -s app/build/outputs/mapping/release/mapping.txt
+          mkdir -p dist
+          if [[ -z "${ANDROID_KEYSTORE_B64:-}" || -z "${ANDROID_KEYSTORE_PASSWORD:-}" ]]; then
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              echo "::error::Release signing secrets are missing"; exit 1
+            fi
+            cp "$apk" "dist/$APK_BASENAME-unsigned.apk"
+            echo "No signing secrets: unsigned artifact only (not installable)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            umask 077
+            key="$RUNNER_TEMP/vault-upload.jks"
+            aligned="$RUNNER_TEMP/vault-aligned.apk"
+            trap 'rm -f "$key" "$aligned"' EXIT
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$key"
+            "$tools/zipalign" -f -P 16 4 "$apk" "$aligned"
+            "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias key0 \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --out "dist/$APK_BASENAME.apk" "$aligned"
+            "$tools/apksigner" verify --verbose --print-certs "dist/$APK_BASENAME.apk" > "$RUNNER_TEMP/vault-cert.txt"
+            cat "$RUNNER_TEMP/vault-cert.txt"
+            grep -Fq 'Signer #1 certificate SHA-256 digest: c73bdc1d41b6603a04016386cb94b2e5f30b242060a38fd376f16ca85fb0a1b4' "$RUNNER_TEMP/vault-cert.txt" || { echo "::error::Signing certificate differs from Vault v2.6.0; refusing update"; exit 1; }
+            "$tools/zipalign" -c -P 16 4 "dist/$APK_BASENAME.apk"
+            echo "Signed and verified release APK" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vault-apk
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  release:
+    name: Publish tagged release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: vault-apk
+          path: dist
+      - name: Publish APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          apk="dist/Vault-$tag.apk"
+          test -s "$apk"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::notice::Release already exists; leaving existing assets unchanged"
+          else
+            gh release create "$tag" "$apk" dist/SHA256SUMS.txt --verify-tag --generate-notes --title "Vault $tag"
+          fi

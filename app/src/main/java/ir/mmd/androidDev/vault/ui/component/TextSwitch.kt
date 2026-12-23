@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.ripple.rememberRipple
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,7 +48,7 @@ fun TextSwitch(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.SpaceBetween,
 		modifier = modifier.then(Modifier
-			.clickable(interactionSource, indication = rememberRipple()) {
+			.clickable(interactionSource, indication = ripple()) {
 				if (enabled) onCheckedChange(!checked)
 			}
 			.padding(vertical = 12.dp, horizontal = 24.dp)

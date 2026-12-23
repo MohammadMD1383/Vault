@@ -9,7 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,9 +43,9 @@ fun PreviewDialog(
 			modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)
 		) {
 			Text(key, textAlign = TextAlign.Center)
-			Divider()
+			HorizontalDivider()
 			Text(content, textAlign = TextAlign.Center)
-			Divider()
+			HorizontalDivider()
 			Row {
 				TextButton(
 					onClick = onCopyRequest,

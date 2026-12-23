@@ -40,7 +40,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import ir.mmd.androidDev.vault.ui.theme.Typography
 import ir.mmd.androidDev.vault.ui.theme.VaultTheme
 import ir.mmd.androidDev.vault.util.rememberNavigationData
 
@@ -88,7 +87,7 @@ fun ContentPage(navController: NavController) {
 				) {
 					Text(
 						text = if (isEditMode) stringResource(R.string.text_edit_item) else stringResource(R.string.text_new_item),
-						style = Typography.headlineMedium,
+						style = MaterialTheme.typography.headlineMedium,
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(8.dp, 8.dp, 8.dp, 16.dp)

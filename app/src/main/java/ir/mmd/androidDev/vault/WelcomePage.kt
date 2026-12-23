@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -25,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import ir.mmd.androidDev.vault.model.AppSettings
-import ir.mmd.androidDev.vault.ui.theme.Typography
 import ir.mmd.androidDev.vault.ui.theme.VaultTheme
 import ir.mmd.androidDev.vault.util.navigateToHomePopWelcome
 
@@ -52,7 +53,7 @@ fun WelcomePage(navController: NavController) {
 	Surface {
 		Box(
 			contentAlignment = Alignment.Center,
-			modifier = Modifier.fillMaxSize()
+			modifier = Modifier.fillMaxSize().safeDrawingPadding()
 		) {
 			Column(
 				verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -60,7 +61,7 @@ fun WelcomePage(navController: NavController) {
 			) {
 				Text(
 					text = stringResource(R.string.welcome_to_vault),
-					style = Typography.headlineLarge
+					style = MaterialTheme.typography.headlineLarge
 				)
 				
 				Icon(
@@ -75,7 +76,7 @@ fun WelcomePage(navController: NavController) {
 				
 				Text(
 					text = stringResource(R.string.text_touch_to_auth),
-					style = Typography.labelSmall
+					style = MaterialTheme.typography.labelSmall
 				)
 			}
 		}

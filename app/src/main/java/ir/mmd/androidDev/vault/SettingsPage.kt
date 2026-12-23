@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +29,6 @@ import ir.mmd.androidDev.vault.model.AppSettings
 import ir.mmd.androidDev.vault.ui.component.ArrowButton
 import ir.mmd.androidDev.vault.ui.component.Select
 import ir.mmd.androidDev.vault.ui.component.TextSwitch
-import ir.mmd.androidDev.vault.ui.theme.Typography
 import ir.mmd.androidDev.vault.ui.theme.VaultTheme
 
 @Composable
@@ -39,10 +40,10 @@ fun SettingsPage(navController: NavController) {
 	var closePreviewAfterCopy by remember { mutableStateOf(AppSettings.closePreviewAfterCopy) }
 	var theme by remember { mutableStateOf(AppSettings.theme) }
 	
-	Column(Modifier.fillMaxSize()) {
+	Column(Modifier.fillMaxSize().safeDrawingPadding()) {
 		Text(
 			text = stringResource(R.string.text_settings),
-			style = Typography.headlineMedium,
+			style = MaterialTheme.typography.headlineMedium,
 			modifier = Modifier.padding(24.dp)
 		)
 		
@@ -75,7 +76,7 @@ fun SettingsPage(navController: NavController) {
 			modifier = Modifier.fillMaxWidth()
 		)
 		
-		Divider(Modifier.padding(16.dp))
+		HorizontalDivider(Modifier.padding(16.dp))
 		
 		ArrowButton(stringResource(R.string.text_import_data)) {
 			mainActivity.importData()
