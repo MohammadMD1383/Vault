@@ -89,7 +89,11 @@ class VaultViewModel(
 	/** True while a backup is being written or read, which takes a moment by design. */
 	var working by mutableStateOf(false)
 		private set
-	private var exportPassword: CharArray? = null
+	private var preparedExport: ByteArray? = null
+	private val exportReadyChannel = Channel<Unit>(Channel.CONFLATED)
+	
+	/** Emits when it is time to ask the user where to save the backup. */
+	val exportReady = exportReadyChannel.receiveAsFlow()
 	
 	private val messageChannel = Channel<Message>(Channel.BUFFERED)
 	val messages = messageChannel.receiveAsFlow()
@@ -199,21 +203,24 @@ class VaultViewModel(
 	
 	// region backups
 	
-	fun prepareExport(password: CharArray) {
-		exportPassword = password
+	/**
+	 * Encrypting takes a while, so it happens before the user picks a file. If the system closes the app
+	 * in the meantime, there is no empty file that looks like a backup.
+	 */
+	fun prepareExport(password: CharArray) = work {
+		preparedExport = withContext(Dispatchers.Default) { Backup.write(items, password) }
+		exportReadyChannel.send(Unit)
 	}
 	
 	fun export(uri: Uri?) {
-		val password = exportPassword
-		exportPassword = null
+		val bytes = preparedExport
+		preparedExport = null
 		uri ?: return
 		
 		work {
 			try {
-				// The password is gone if the system closed the app while the file picker was open.
-				password ?: throw IOException("No password")
-				withContext(Dispatchers.Default) {
-					val bytes = Backup.write(items, password)
+				bytes ?: throw IOException("The app was closed while picking a file")
+				withContext(Dispatchers.IO) {
 					val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException("No stream")
 					stream.use { it.write(bytes) }
 				}

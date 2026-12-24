@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -104,6 +106,14 @@ fun VaultApp(viewModel: VaultViewModel, actions: VaultActions) {
 		}
 		
 		if (!viewModel.locked) {
+			val lifecycle = LocalLifecycleOwner.current.lifecycle
+			LaunchedEffect(lifecycle) {
+				// The file picker can't be opened from the background.
+				lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+					viewModel.exportReady.collect { actions.export() }
+				}
+			}
+			
 			Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
 				SnackbarHost(snackbar, Modifier.navigationBarsPadding().imePadding().padding(bottom = 88.dp))
 			}

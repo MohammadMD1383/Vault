@@ -138,7 +138,7 @@
     <!-- messages -->
     <string name="message_deleted">Deleted “%1$s”</string>
     <string name="message_exported">Backup saved</string>
-    <string name="message_imported">Added %1$d items</string>
+    <string name="message_imported">Items added: %1$d</string>
     <string name="message_nothing_imported">Everything in this backup is already here</string>
     <string name="error_save">Couldn’t save your last change</string>
     <string name="error_export">Couldn’t save the backup</string>

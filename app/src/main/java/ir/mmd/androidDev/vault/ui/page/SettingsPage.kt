@@ -200,7 +200,6 @@ fun SettingsPage(viewModel: VaultViewModel, actions: VaultActions, onBack: () ->
 		onConfirm = {
 			choosingPassword = false
 			viewModel.prepareExport(it)
-			actions.export()
 		},
 		onDismissRequest = { choosingPassword = false }
 	)

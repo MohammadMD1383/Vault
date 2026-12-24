@@ -2,6 +2,8 @@ package ir.mmd.androidDev.vault.ui
 
 import android.app.Application
 import android.content.ClipboardManager
+import android.net.Uri
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import ir.mmd.androidDev.vault.FakeKeys
 import ir.mmd.androidDev.vault.VaultViewModel
+import ir.mmd.androidDev.vault.data.Backup
 import ir.mmd.androidDev.vault.data.Category
 import ir.mmd.androidDev.vault.data.VaultItem
 import ir.mmd.androidDev.vault.data.VaultStore
@@ -33,6 +36,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -47,6 +51,7 @@ class VaultAppTest {
 	private lateinit var store: VaultStore
 	private lateinit var viewModel: VaultViewModel
 	private var prompts = 0
+	private var exports = 0
 	
 	private val actions = object : VaultActions {
 		override fun authenticate() {
@@ -55,7 +60,9 @@ class VaultAppTest {
 		override fun setAuthenticationEnabled(enabled: Boolean) {
 			AppSettings.authenticationEnabled = enabled
 		}
-		override fun export() = Unit
+		override fun export() {
+			exports++
+		}
 		override fun import() = Unit
 	}
 	
@@ -74,6 +81,12 @@ class VaultAppTest {
 	private val mail = VaultItem(title = "Mail", content = "hunter2", category = Category.Login)
 	private val bank = VaultItem(title = "Bank", content = "6037", category = Category.Card)
 	private fun click(text: String) = rule.onNode(hasText(text) and hasClickAction()).performClick()
+	
+	/** For work on other threads, whose results arrive through the main looper. */
+	private fun await(condition: () -> Boolean) = rule.waitUntil(20_000) {
+		shadowOf(Looper.getMainLooper()).idle()
+		condition()
+	}
 	
 	@Test
 	fun `adds an item and keeps it`() {
@@ -225,6 +238,28 @@ class VaultAppTest {
 		click("Save")
 		rule.waitForIdle()
 		assertEquals(20, store.load().single().content.length)
+	}
+	
+	@Test
+	fun `encrypts a backup, asks where to save it once, and reads it back`() {
+		start(mail, bank)
+		viewModel.prepareExport("correct horse".toCharArray())
+		await { exports == 1 && !viewModel.working }
+		val file = folder.newFile("vault.bak")
+		viewModel.export(Uri.fromFile(file))
+		await { !viewModel.working }
+		assertEquals(setOf(mail, bank), Backup.read(file.readBytes(), "correct horse".toCharArray()).toSet())
+		
+		viewModel.delete(mail.id)
+		viewModel.import(Uri.fromFile(file))
+		await { viewModel.importPending != null && !viewModel.working }
+		rule.onNodeWithText("Password").performTextInput("wrong")
+		click("Open")
+		await { viewModel.importPasswordWrong && !viewModel.working }
+		viewModel.finishImport("correct horse".toCharArray())
+		await { viewModel.importPending == null && !viewModel.working }
+		assertEquals(setOf("Mail", "Bank"), store.load().map { it.title }.toSet())
+		assertEquals(1, exports)
 	}
 	
 	@Test
