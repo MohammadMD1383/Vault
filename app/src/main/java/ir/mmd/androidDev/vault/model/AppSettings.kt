@@ -1,95 +1,95 @@
 package ir.mmd.androidDev.vault.model
 
 import android.content.Context
-import java.io.FileNotFoundException
-import java.io.InvalidClassException
-import java.io.ObjectInputStream
-import java.io.ObjectOutputStream
-import java.io.Serializable
+import android.content.SharedPreferences
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import ir.mmd.androidDev.vault.data.LegacyFormat
+import java.io.File
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
 
-class AppSettings private constructor() : Serializable {
-	enum class Theme {
-		SystemDefault, Light, Dark
+/** Settings are saved as soon as they change, and composables that read them update by themselves. */
+object AppSettings {
+	enum class Theme { SystemDefault, Light, Dark }
+	enum class Palette { Wallpaper, Lagoon, Iris, Ember }
+	enum class SortOrder { Name, Newest }
+	
+	private const val LEGACY_FILE = "ir.mmd.androidDev.vault.model.AppSettings"
+	
+	private var preferences: SharedPreferences? = null
+	private val settings = mutableListOf<Setting<*>>()
+	
+	var authenticationEnabled by boolean("authenticationEnabled", false)
+	var lockOnLeave by boolean("lockOnLeave", false)
+	var hideInRecents by boolean("hideInRecents", true)
+	var concealContent by boolean("concealContent", true)
+	var clearClipboard by boolean("clearClipboard", true)
+	var closeAfterCopy by boolean("closeAfterCopy", true)
+	var theme by enum("theme", Theme.SystemDefault)
+	var palette by enum("palette", Palette.Wallpaper)
+	var sortOrder by enum("sortOrder", SortOrder.Name)
+	
+	/** Epoch millis of the last exported backup, or 0 if there is none. */
+	var lastBackupAt by Setting(0L, { getLong("lastBackupAt", it) }, { putLong("lastBackupAt", it) })
+	
+	fun load(context: Context) {
+		val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+		this.preferences = preferences
+		settings.forEach { it.load(preferences) }
+		importLegacySettings(File(context.filesDir, LEGACY_FILE))
 	}
 	
-	companion object {
-		private const val ID = "ir.mmd.androidDev.vault.model.AppSettings"
-		private const val serialVersionUID: Long = 1
+	private fun importLegacySettings(file: File) {
+		if (!file.exists()) return
 		
-		private lateinit var instance: AppSettings
-		
-		var authenticationEnabled: Boolean
-			get() = instance.authenticationEnabled
-			set(value) {
-				instance.authenticationEnabled = value
-			}
-		
-		var authenticationExpiresOnPause
-			get() = instance.authenticationExpiresOnPause
-			set(value) {
-				instance.authenticationExpiresOnPause = value
-			}
-		
-		var closePreviewAfterCopy
-			get() = instance.closePreviewAfterCopy
-			set(value) {
-				instance.closePreviewAfterCopy = value
-			}
-		
-		var theme
-			get() = instance.theme
-			set(value) {
-				instance.theme = value
-			}
-		
-		fun load(context: Context) {
-			try {
-				context.openFileInput(ID).use { file ->
-					ObjectInputStream(file).use { stream ->
-						instance = stream.readObject() as AppSettings
-					}
-				}
-			} catch (e: Exception) {
-				when (e) {
-					is FileNotFoundException,
-					is ClassNotFoundException,
-					is InvalidClassException -> {
-						instance = AppSettings()
-						save(context)
-					}
-					
-					else -> throw e
-				}
-			}
+		try {
+			val legacy = LegacyFormat.readSettings(file.readBytes())
+			authenticationEnabled = legacy.authenticationEnabled
+			lockOnLeave = legacy.authenticationExpiresOnPause
+			closeAfterCopy = legacy.closePreviewAfterCopy
+			theme = Theme.entries.find { it.name == legacy.theme } ?: Theme.SystemDefault
+		} catch (e: Exception) {
+			// The vault may have been locked, and nobody should get in just because this file is damaged.
+			Log.w("AppSettings", "Could not read the old settings", e)
+			authenticationEnabled = true
 		}
 		
-		fun save(context: Context) {
-			context.openFileOutput(ID, Context.MODE_PRIVATE).use { file ->
-				ObjectOutputStream(file).use { stream ->
-					stream.writeObject(instance)
-				}
-			}
-		}
+		file.delete()
 	}
 	
-	@JvmField
-	var authenticationEnabled = false
+	private fun boolean(key: String, default: Boolean) =
+		Setting(default, { getBoolean(key, it) }, { putBoolean(key, it) })
 	
-	@JvmField
-	var authenticationExpiresOnPause = false
+	private inline fun <reified T : Enum<T>> enum(key: String, default: T) = Setting(
+		default,
+		{ fallback -> enumValues<T>().find { it.name == getString(key, null) } ?: fallback },
+		{ putString(key, it.name) }
+	)
 	
-	@JvmField
-	var closePreviewAfterCopy = true
-	
-	@JvmField
-	var theme: Theme = Theme.SystemDefault
-	
-	private fun readObject(inputStream: ObjectInputStream) {
-		inputStream.readFields().let {
-			authenticationEnabled = it["authenticationEnabled", false]
-			authenticationExpiresOnPause = it["authenticationExpiresOnPause", false]
-			closePreviewAfterCopy = it["closePreviewAfterCopy", true]
-			theme = it["theme", Theme.SystemDefault] as Theme
+	private class Setting<T>(
+		private val default: T,
+		private val read: SharedPreferences.(default: T) -> T,
+		private val write: SharedPreferences.Editor.(T) -> Unit
+	) : ReadWriteProperty<AppSettings, T> {
+		private var value by mutableStateOf(default)
+		
+		init {
+			settings += this
+		}
+		
+		fun load(preferences: SharedPreferences) {
+			value = preferences.read(default)
+		}
+		
+		override fun getValue(thisRef: AppSettings, property: KProperty<*>) = value
+		
+		override fun setValue(thisRef: AppSettings, property: KProperty<*>, value: T) {
+			this.value = value
+			preferences?.edit { write(value) }
 		}
 	}
 }

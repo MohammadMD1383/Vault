@@ -1,43 +1,128 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="app_name">Vault</string>
-    <string name="search_field_placeholder">Search …</string>
+    <string name="search_field_placeholder">Search your vault</string>
     <string name="text_back">Back</string>
+    <string name="text_close">Close</string>
     <string name="text_clear">Clear</string>
-    <string name="text_enabled">Enabled</string>
-    <string name="text_disabled">Disabled</string>
-    <string name="auth_title">Open Vault</string>
-    <string name="auth_sub_title">Prove this is you</string>
     <string name="text_settings">Settings</string>
-    <string name="settings_enable_auth">Enable authentication</string>
-    <string name="settings_enable_re_auth">Re-Authenticate when app loses focus</string>
     <string name="text_save">Save</string>
     <string name="text_cancel">Cancel</string>
-    <string name="text_search">Search</string>
+    <string name="text_continue">Continue</string>
+    <string name="text_open">Open</string>
     <string name="text_add">Add</string>
-    <string name="text_empty_home">Start adding new items by clicking on</string>
-    <string name="text_copied">Copied!</string>
     <string name="text_more">More</string>
+    <string name="text_copy">Copy</string>
+    <string name="text_copied">Copied</string>
     <string name="text_edit">Edit</string>
     <string name="text_delete">Delete</string>
-    <string name="text_edit_item">Edit Item</string>
-    <string name="text_new_item">New Item</string>
-    <string name="text_key">Key</string>
-    <string name="text_error">Error</string>
-    <string name="error_key_cannot_be_empty">Key cannot be empty</string>
+    <string name="text_undo">Undo</string>
+    <string name="text_favorite">Favorite</string>
+    <string name="text_add_favorite">Add to favorites</string>
+    <string name="text_unfavorite">Remove from favorites</string>
+    <string name="text_reveal">Tap to reveal</string>
+    <string name="text_hide">Tap to hide</string>
+    <string name="text_just_now">just now</string>
+    <string name="text_expanded">Expanded</string>
+    <string name="text_collapsed">Collapsed</string>
+    <string name="copy_item">Copy %1$s</string>
+    <string name="content_hidden">Hidden content</string>
+
+    <!-- lock screen -->
+    <string name="auth_title">Open Vault</string>
+    <string name="auth_sub_title">Prove this is you</string>
+    <string name="lock_title">Vault is locked</string>
+    <string name="lock_text">Use your fingerprint, face or screen lock to get in</string>
+    <string name="text_unlock">Unlock</string>
+
+    <!-- home -->
+    <plurals name="item_count">
+        <item quantity="one">%1$d item, kept safe</item>
+        <item quantity="other">%1$d items, kept safe</item>
+    </plurals>
+    <string name="item_subtitle" translatable="false">%1$s · %2$s</string>
+    <string name="item_updated">Last change: %1$s</string>
+    <string name="filter_all">All</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="text_sort">Sort</string>
+    <string name="sort_name">By name</string>
+    <string name="sort_newest">Newest first</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="empty_text">Tap the plus button to save your first password, card or note.</string>
+    <string name="no_results_title">No matches</string>
+    <string name="no_results_text">Try another word or another category.</string>
+    <string name="delete_title">Delete this item?</string>
+    <string name="delete_text">“%1$s” will be removed from your vault.</string>
+    <string name="load_failed_title">Couldn’t open your vault</string>
+    <string name="load_failed_text">Your data is still on this phone and nothing was changed. Try again, or restart the phone first.</string>
+    <string name="text_try_again">Try again</string>
+    <string name="text_start_over">Start over</string>
+    <string name="start_over_title">Start with an empty vault?</string>
+    <string name="start_over_text">Do this only if you have a backup to import. The vault that can’t be opened is set aside, not deleted.</string>
+
+    <!-- categories -->
+    <string name="category_login">Login</string>
+    <string name="category_card">Card</string>
+    <string name="category_note">Note</string>
+    <string name="category_key">PIN or key</string>
+    <string name="category_other">Other</string>
+
+    <!-- editor -->
+    <string name="text_new_item">New item</string>
+    <string name="text_edit_item">Edit item</string>
+    <string name="text_key">Name</string>
     <string name="text_content">Content</string>
+    <string name="error_key_cannot_be_empty">Give this item a name</string>
     <string name="error_content_cannot_be_empty">Content cannot be empty</string>
-    <string name="welcome_to_vault">Welcome to Vault</string>
-    <string name="text_fingerprint">Fingerprint</string>
-    <string name="text_touch_to_auth">Touch the above icon to authenticate</string>
-    <string name="text_copy">Copy</string>
-    <string name="settings_close_preview_after_copy">Close preview after copy</string>
-    <string name="text_okay">Okay</string>
-    <string name="confirm_delete_item">Are you sure to delete this item?</string>
-    <string name="text_selected_option">Selected Option</string>
-    <string name="text_theme">Theme</string>
-    <string name="tr_SystemDefault" tools:keep="@string/tr_SystemDefault">System Default</string>
-    <string name="tr_Dark" tools:keep="@string/tr_Dark">Dark</string>
-    <string name="tr_Light" tools:keep="@string/tr_Light">Light</string>
-    <string name="text_import_data">Import Data</string>
-    <string name="text_export_data">Export Data</string>
+    <string name="discard_title">Discard your changes?</string>
+    <string name="discard_text">What you typed will be lost.</string>
+    <string name="text_discard">Discard</string>
+
+    <!-- settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="palette_wallpaper">Wallpaper</string>
+    <string name="palette_lagoon">Lagoon</string>
+    <string name="palette_iris">Iris</string>
+    <string name="palette_ember">Ember</string>
+    <string name="settings_security">Security and privacy</string>
+    <string name="settings_enable_auth">Lock the vault</string>
+    <string name="settings_enable_auth_text">Ask for your fingerprint, face or screen lock</string>
+    <string name="settings_enable_re_auth">Lock when leaving</string>
+    <string name="settings_enable_re_auth_text">Ask again every time you come back</string>
+    <string name="settings_hide_in_recents">Hide from recent apps</string>
+    <string name="settings_hide_in_recents_text">Also blocks screenshots and screen recording</string>
+    <string name="settings_conceal">Conceal content</string>
+    <string name="settings_conceal_text">Show dots until you tap, except for notes</string>
+    <string name="settings_clear_clipboard">Clear the clipboard</string>
+    <string name="settings_clear_clipboard_text">About 30 seconds after you copy something</string>
+    <string name="settings_close_after_copy">Go back after copying</string>
+    <string name="settings_close_after_copy_text">Closes the item and returns to the list</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_text">Your vault is encrypted for this phone only. To move it to another phone or survive losing this one, export a backup.</string>
+    <string name="text_import_data">Import a backup</string>
+    <string name="settings_import_text">Adds to your vault. Backups from older versions work too</string>
+    <string name="text_export_data">Export a backup</string>
+    <string name="backup_never">Never backed up</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_new_password_title">Choose a password</string>
+    <string name="backup_new_password_text">You need it to open the backup. Nobody can recover it for you.</string>
+    <string name="backup_password_title">Open the backup</string>
+    <string name="backup_password_text">Enter the password that this backup was exported with.</string>
+    <string name="text_password">Password</string>
+    <string name="text_repeat_password">Repeat password</string>
+
+    <!-- messages -->
+    <string name="message_deleted">Deleted “%1$s”</string>
+    <string name="message_exported">Backup saved</string>
+    <string name="message_imported">Added %1$d items</string>
+    <string name="message_nothing_imported">Everything in this backup is already here</string>
+    <string name="error_save">Couldn’t save your last change</string>
+    <string name="error_export">Couldn’t save the backup</string>
+    <string name="error_not_a_backup">This file isn’t a Vault backup</string>
+    <string name="error_no_screen_lock">Set up a screen lock on this phone first</string>
+    <string name="error_wrong_password">Wrong password, or a damaged file</string>
+    <string name="error_short_password">Use at least %1$d characters</string>
+    <string name="error_passwords_differ">The passwords don’t match</string>
 </resources>
