@@ -76,6 +76,28 @@
     <string name="discard_text">آنچه نوشته‌اید از بین می‌رود.</string>
     <string name="text_discard">نادیده گرفتن</string>
 
+    <!-- 2FA codes, display formats and the password generator -->
+    <string name="category_authenticator">کد دو مرحله‌ای</string>
+    <string name="text_setup_key">کلید راه‌اندازی</string>
+    <string name="setup_key_help">کلید یا پیوند otpauth:// را که سایت می‌دهد اینجا جای‌گذاری کنید</string>
+    <string name="error_setup_key">این کلید راه‌اندازی معتبر نیست</string>
+    <string name="text_format">قالب نمایش (اختیاری)</string>
+    <string name="format_help"># یعنی رقم، A یعنی حرف و * یعنی هر نویسه. هنگام کپی، متن اصلی کپی می‌شود.</string>
+    <string name="error_format">برای نویسه‌ها از # یا A یا * استفاده کنید</string>
+    <string name="error_does_not_fit">محتوا با قالب نمایش زیر جور نیست</string>
+    <string name="generator_title">ساختن رمز</string>
+    <string name="generator_length">%1$d نویسه</string>
+    <string name="generator_lowercase">حروف کوچک</string>
+    <string name="generator_uppercase">حروف بزرگ</string>
+    <string name="generator_digits">ارقام</string>
+    <string name="generator_symbols">نمادها</string>
+    <string name="generator_another">یکی دیگر</string>
+    <string name="generator_use">استفاده</string>
+    <string name="strength_weak">ضعیف</string>
+    <string name="strength_fair">متوسط</string>
+    <string name="strength_good">خوب</string>
+    <string name="strength_strong">قوی</string>
+
     <!-- settings -->
     <string name="settings_appearance">ظاهر</string>
     <string name="theme_system">سیستم</string>

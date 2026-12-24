@@ -87,7 +87,7 @@ fun BackButton(onClick: () -> Unit) =
 @Composable
 fun softTextFieldColors(): TextFieldColors = MaterialTheme.colorScheme.run {
 	TextFieldDefaults.colors(
-		focusedContainerColor = surfaceContainerHighest,
+		focusedContainerColor = surfaceContainerLowest,
 		unfocusedContainerColor = surfaceBright,
 		errorContainerColor = errorContainer,
 		errorTextColor = onErrorContainer,

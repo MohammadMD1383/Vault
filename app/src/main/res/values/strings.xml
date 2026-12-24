@@ -77,6 +77,28 @@
     <string name="discard_text">What you typed will be lost.</string>
     <string name="text_discard">Discard</string>
 
+    <!-- 2FA codes, display formats and the password generator -->
+    <string name="category_authenticator">2FA code</string>
+    <string name="text_setup_key">Setup key</string>
+    <string name="setup_key_help">Paste the key or the otpauth:// link that the website gives you</string>
+    <string name="error_setup_key">This isn’t a valid setup key</string>
+    <string name="text_format">Display format (optional)</string>
+    <string name="format_help"># is a digit, A a letter, * anything. Copying gives the original.</string>
+    <string name="error_format">Use #, A or * for the characters</string>
+    <string name="error_does_not_fit">This doesn’t fit the display format below</string>
+    <string name="generator_title">Generate a password</string>
+    <string name="generator_length">%1$d characters</string>
+    <string name="generator_lowercase">Lowercase letters</string>
+    <string name="generator_uppercase">Uppercase letters</string>
+    <string name="generator_digits">Digits</string>
+    <string name="generator_symbols">Symbols</string>
+    <string name="generator_another">Another</string>
+    <string name="generator_use">Use this</string>
+    <string name="strength_weak">Weak</string>
+    <string name="strength_fair">Fair</string>
+    <string name="strength_good">Good</string>
+    <string name="strength_strong">Strong</string>
+
     <!-- settings -->
     <string name="settings_appearance">Appearance</string>
     <string name="theme_system">System</string>

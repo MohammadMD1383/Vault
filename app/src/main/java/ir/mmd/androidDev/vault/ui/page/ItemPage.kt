@@ -3,10 +3,17 @@ package ir.mmd.androidDev.vault.ui.page
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +36,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
@@ -46,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +73,8 @@ import androidx.compose.ui.unit.dp
 import ir.mmd.androidDev.vault.R
 import ir.mmd.androidDev.vault.VaultViewModel
 import ir.mmd.androidDev.vault.data.Category
+import ir.mmd.androidDev.vault.data.ContentFormat
+import ir.mmd.androidDev.vault.data.Totp
 import ir.mmd.androidDev.vault.data.VaultItem
 import ir.mmd.androidDev.vault.model.AppSettings
 import ir.mmd.androidDev.vault.ui.component.BackButton
@@ -74,6 +85,7 @@ import ir.mmd.androidDev.vault.ui.component.flyingBetweenPages
 import ir.mmd.androidDev.vault.ui.component.label
 import ir.mmd.androidDev.vault.util.SecretClipboard
 import ir.mmd.androidDev.vault.util.relativeTime
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +110,7 @@ fun ItemPage(viewModel: VaultViewModel, id: String?, onEdit: (VaultItem) -> Unit
 	var deleting by remember { mutableStateOf(false) }
 	
 	fun copy() {
-		SecretClipboard.copy(context, item.content)
+		SecretClipboard.copy(context, item.contentToCopy())
 		haptics.performHapticFeedback(HapticFeedbackType.Confirm)
 		if (AppSettings.closeAfterCopy) onBack()
 	}
@@ -146,7 +158,8 @@ fun ItemPage(viewModel: VaultViewModel, id: String?, onEdit: (VaultItem) -> Unit
 						modifier = Modifier.padding(top = 4.dp)
 					)
 				}
-				ContentCard(item)
+				val totp = remember(item) { if (item.category == Category.Authenticator) Totp.parse(item.content) else null }
+				if (totp != null) CodeCard(totp) else ContentCard(item)
 				if (item.updatedAt != 0L) Text(
 					stringResource(R.string.item_updated, relativeTime(item.updatedAt)),
 					style = MaterialTheme.typography.bodyMedium,
@@ -207,6 +220,52 @@ private fun FavoriteButton(favorite: Boolean, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
+private fun CodeCard(totp: Totp) {
+	val motion = MaterialTheme.motionScheme
+	val code by produceState(totp.code(), totp) {
+		while (true) {
+			value = totp.code()
+			delay(1000 - System.currentTimeMillis() % 1000)
+		}
+	}
+	// Redraws the ring on every frame. The time itself comes from the clock.
+	val frame by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = LinearEasing)))
+	
+	Surface(
+		shape = MaterialTheme.shapes.extraLargeIncreased,
+		color = MaterialTheme.colorScheme.surfaceBright,
+		modifier = Modifier.fillMaxWidth()
+	) {
+		Row(
+			horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+			verticalAlignment = Alignment.CenterVertically,
+			modifier = Modifier.padding(24.dp)
+		) {
+			AnimatedContent(
+				code,
+				label = "code",
+				transitionSpec = {
+					(fadeIn(motion.defaultEffectsSpec()) + slideInVertically(motion.defaultSpatialSpec()) { it / 2 }) togetherWith
+						(fadeOut(motion.fastEffectsSpec()) + slideOutVertically(motion.defaultSpatialSpec()) { -it / 2 })
+				}
+			) {
+				Text(
+					it.chunked((it.length + 1) / 2).joinToString(" "),
+					style = MaterialTheme.typography.displayMediumEmphasized.copy(
+						fontFeatureSettings = "tnum",
+						textDirection = TextDirection.Ltr
+					)
+				)
+			}
+			CircularWavyProgressIndicator({
+				frame
+				totp.remaining()
+			})
+		}
+	}
+}
+
+@Composable
 private fun ContentCard(item: VaultItem) {
 	var revealed by remember { mutableStateOf(!AppSettings.concealContent || item.category == Category.Note) }
 	val motion = MaterialTheme.motionScheme
@@ -242,7 +301,7 @@ private fun ContentCard(item: VaultItem) {
 			) { visible ->
 				// A fixed number of dots, so that they don't give the length away.
 				if (visible) Text(
-					item.content,
+					ContentFormat.apply(item.format, item.content),
 					style = when {
 						item.content.length > 48 || '\n' in item.content -> MaterialTheme.typography.bodyLarge
 						else -> MaterialTheme.typography.headlineSmall

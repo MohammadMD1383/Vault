@@ -33,8 +33,10 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w412dp-h892dp")
 class VaultAppTest {
 	@get:Rule
 	val rule = createAndroidComposeRule<ComponentActivity>()
@@ -82,7 +84,7 @@ class VaultAppTest {
 		click("Save")
 		rule.onNodeWithText("Give this item a name").assertExists()
 		rule.onNodeWithText("Name").performTextInput("Mail")
-		rule.onNodeWithText("Content").performTextInput("hunter2")
+		rule.onNodeWithText("Password").performTextInput("hunter2")
 		click("Save")
 		rule.onNodeWithText("Mail").assertIsDisplayed()
 		assertEquals(listOf("Mail" to "hunter2"), store.load().map { it.title to it.content })
@@ -187,6 +189,42 @@ class VaultAppTest {
 		assertEquals(AppSettings.Theme.Dark, AppSettings.theme)
 		assertEquals(AppSettings.Palette.Iris, AppSettings.palette)
 		assertFalse(AppSettings.concealContent)
+	}
+	
+	@Test
+	fun `formats on screen but copies the original`() {
+		start(bank.copy(content = "6037991234567890", format = "####-####-####-####"))
+		rule.onNodeWithText("Bank").performClick()
+		rule.onNodeWithText("Tap to reveal").performClick()
+		rule.onNodeWithText("6037-9912-3456-7890").assertIsDisplayed()
+		rule.onNodeWithContentDescription("Copy").performClick()
+		val clip = rule.activity.getSystemService(ClipboardManager::class.java).primaryClip!!
+		assertEquals("6037991234567890", clip.getItemAt(0).text)
+	}
+	
+	@Test
+	fun `does not save content that does not fit its format`() {
+		start(bank.copy(format = "####-####"))
+		rule.onNodeWithText("Bank").performClick()
+		rule.onNodeWithContentDescription("Edit").performClick()
+		click("Save")
+		rule.onNodeWithText("This doesn’t fit the display format below").assertExists()
+		rule.onNodeWithText("6037").performTextReplacement("60379912")
+		click("Save")
+		rule.waitForIdle()
+		assertEquals("60379912", store.load().single().content)
+	}
+	
+	@Test
+	fun `generates a password into the editor`() {
+		start(mail)
+		rule.onNodeWithText("Mail").performClick()
+		rule.onNodeWithContentDescription("Edit").performClick()
+		rule.onNodeWithContentDescription("Generate a password").performClick()
+		click("Use this")
+		click("Save")
+		rule.waitForIdle()
+		assertEquals(20, store.load().single().content.length)
 	}
 	
 	@Test

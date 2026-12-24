@@ -16,7 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Password
-import androidx.compose.material.icons.rounded.StickyNote2
+import androidx.compose.material.icons.automirrored.rounded.StickyNote2
+import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -48,8 +49,9 @@ import ir.mmd.androidDev.vault.data.Category
 val Category.icon: ImageVector
 	get() = when (this) {
 		Category.Login -> Icons.Rounded.Password
+		Category.Authenticator -> Icons.Rounded.Timelapse
 		Category.Card -> Icons.Rounded.CreditCard
-		Category.Note -> Icons.Rounded.StickyNote2
+		Category.Note -> Icons.AutoMirrored.Rounded.StickyNote2
 		Category.Key -> Icons.Rounded.VpnKey
 		Category.Other -> Icons.Rounded.Inventory2
 	}
@@ -57,6 +59,7 @@ val Category.icon: ImageVector
 val Category.label: Int
 	get() = when (this) {
 		Category.Login -> R.string.category_login
+		Category.Authenticator -> R.string.category_authenticator
 		Category.Card -> R.string.category_card
 		Category.Note -> R.string.category_note
 		Category.Key -> R.string.category_key
@@ -66,6 +69,7 @@ val Category.label: Int
 private val Category.polygon: RoundedPolygon
 	get() = when (this) {
 		Category.Login -> MaterialShapes.Cookie9Sided
+		Category.Authenticator -> MaterialShapes.Cookie12Sided
 		Category.Card -> MaterialShapes.Cookie4Sided
 		Category.Note -> MaterialShapes.Clover4Leaf
 		Category.Key -> MaterialShapes.Sunny
@@ -76,6 +80,7 @@ private val Category.colors: Pair<Color, Color>
 	@Composable get() = MaterialTheme.colorScheme.run {
 		when (this@colors) {
 			Category.Login -> primaryContainer to onPrimaryContainer
+			Category.Authenticator -> tertiary to onTertiary
 			Category.Card -> tertiaryContainer to onTertiaryContainer
 			Category.Note -> secondaryContainer to onSecondaryContainer
 			Category.Key -> primary to onPrimary

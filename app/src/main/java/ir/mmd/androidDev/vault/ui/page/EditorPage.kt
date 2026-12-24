@@ -1,6 +1,11 @@
 package ir.mmd.androidDev.vault.ui.page
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +26,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EditOff
@@ -31,6 +38,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -63,9 +72,15 @@ import androidx.compose.ui.unit.dp
 import ir.mmd.androidDev.vault.R
 import ir.mmd.androidDev.vault.VaultViewModel
 import ir.mmd.androidDev.vault.data.Category
+import ir.mmd.androidDev.vault.data.ContentFormat
+import ir.mmd.androidDev.vault.data.Totp
+import ir.mmd.androidDev.vault.hasFormat
 import ir.mmd.androidDev.vault.ui.component.CategoryBadge
 import ir.mmd.androidDev.vault.ui.component.ConfirmDialog
+import ir.mmd.androidDev.vault.ui.component.GeneratorSheet
 import ir.mmd.androidDev.vault.ui.component.PageMaxWidth
+import ir.mmd.androidDev.vault.ui.component.StrengthMeter
+import ir.mmd.androidDev.vault.ui.component.Tip
 import ir.mmd.androidDev.vault.ui.component.TonalIconButton
 import ir.mmd.androidDev.vault.ui.component.icon
 import ir.mmd.androidDev.vault.ui.component.label
@@ -84,10 +99,22 @@ fun EditorPage(viewModel: VaultViewModel, onBack: () -> Unit) {
 	
 	val haptics = LocalHapticFeedback.current
 	val colors = MaterialTheme.colorScheme
+	val motion = MaterialTheme.motionScheme
 	var submitted by rememberSaveable { mutableStateOf(false) }
 	var discarding by remember { mutableStateOf(false) }
 	val titleMissing = draft.title.text.isBlank()
 	val contentMissing = draft.content.text.isEmpty()
+	val category = draft.category
+	val contentError = when {
+		contentMissing -> stringResource(R.string.error_content_cannot_be_empty)
+		category == Category.Authenticator && Totp.parse(draft.content.text.toString()) == null -> stringResource(R.string.error_setup_key)
+		draft.activeFormat.isNotEmpty() && ContentFormat.isValid(draft.activeFormat) &&
+			!ContentFormat.matches(draft.activeFormat, draft.content.text.toString()) -> stringResource(R.string.error_does_not_fit)
+		
+		else -> null
+	}
+	val formatInvalid = !ContentFormat.isValid(draft.activeFormat)
+	var generating by remember { mutableStateOf(false) }
 	val titleFocus = remember { FocusRequester() }
 	
 	fun close() {
@@ -97,7 +124,7 @@ fun EditorPage(viewModel: VaultViewModel, onBack: () -> Unit) {
 	
 	fun save() {
 		submitted = true
-		if (titleMissing || contentMissing) {
+		if (titleMissing || contentError != null || formatInvalid) {
 			haptics.performHapticFeedback(HapticFeedbackType.Reject)
 			return
 		}
@@ -158,20 +185,80 @@ fun EditorPage(viewModel: VaultViewModel, onBack: () -> Unit) {
 					
 					TextField(
 						state = draft.content,
-						label = { Text(stringResource(R.string.text_content)) },
-						isError = submitted && contentMissing,
-						supportingText = if (submitted && contentMissing) {
-							{ Text(stringResource(R.string.error_content_cannot_be_empty)) }
+						label = {
+							Text(
+								stringResource(
+									when (category) {
+										Category.Login -> R.string.text_password
+										Category.Authenticator -> R.string.text_setup_key
+										else -> R.string.text_content
+									}
+								)
+							)
+						},
+						isError = submitted && contentError != null,
+						supportingText = when {
+							submitted && contentError != null -> {
+								{ Text(contentError) }
+							}
+							
+							category == Category.Authenticator -> {
+								{ Text(stringResource(R.string.setup_key_help)) }
+							}
+							
+							else -> null
+						},
+						trailingIcon = if (category == Category.Login) {
+							{
+								Tip(stringResource(R.string.generator_title)) {
+									IconButton({ generating = true }, IconButtonDefaults.shapes()) {
+										Icon(Icons.Rounded.AutoAwesome, stringResource(R.string.generator_title))
+									}
+								}
+							}
 						} else null,
 						textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
 						// Keyboards should neither correct passwords nor remember them.
-						keyboardOptions = if (draft.category == Category.Note) KeyboardOptions(KeyboardCapitalization.Sentences)
+						keyboardOptions = if (category == Category.Note) KeyboardOptions(KeyboardCapitalization.Sentences)
 						else KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-						lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = if (draft.category == Category.Note) 5 else 1),
+						lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = if (category == Category.Note) 5 else 1),
 						shape = MaterialTheme.shapes.largeIncreased,
 						colors = softTextFieldColors(),
 						modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
 					)
+					
+					AnimatedVisibility(
+						category == Category.Login && !contentMissing,
+						enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+						exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
+					) {
+						StrengthMeter(draft.content.text.toString(), Modifier.padding(horizontal = 32.dp, vertical = 4.dp))
+					}
+					
+					AnimatedVisibility(
+						category.hasFormat,
+						enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
+						exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec())
+					) {
+						TextField(
+							state = draft.format,
+							label = { Text(stringResource(R.string.text_format)) },
+							placeholder = { Text("####-####-####-####") },
+							isError = submitted && formatInvalid,
+							supportingText = {
+								Text(
+									if (submitted && formatInvalid) stringResource(R.string.error_format)
+									else stringResource(R.string.format_help)
+								)
+							},
+							textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
+							keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+							lineLimits = TextFieldLineLimits.SingleLine,
+							shape = MaterialTheme.shapes.largeIncreased,
+							colors = softTextFieldColors(),
+							modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+						)
+					}
 				}
 				
 				val size = ButtonDefaults.MediumContainerHeight
@@ -188,6 +275,11 @@ fun EditorPage(viewModel: VaultViewModel, onBack: () -> Unit) {
 			}
 		}
 	}
+	
+	if (generating) GeneratorSheet(
+		onUse = { draft.content.setTextAndPlaceCursorAtEnd(it) },
+		onDismissRequest = { generating = false }
+	)
 	
 	if (discarding) ConfirmDialog(
 		icon = Icons.Rounded.EditOff,

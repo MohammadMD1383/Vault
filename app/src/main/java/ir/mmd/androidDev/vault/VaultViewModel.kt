@@ -33,13 +33,20 @@ import java.security.GeneralSecurityException
 class Draft(val original: VaultItem?, category: Category) {
 	val title = TextFieldState(original?.title.orEmpty())
 	val content = TextFieldState(original?.content.orEmpty())
+	val format = TextFieldState(original?.format.orEmpty())
 	var category by mutableStateOf(category)
+	
+	/** Only for categories where it makes sense. The text is kept, in case the category changes back. */
+	val activeFormat get() = if (category.hasFormat) format.text.trim().toString() else ""
 	
 	val hasChanges
 		get() = title.text.toString() != original?.title.orEmpty() ||
 			content.text.toString() != original?.content.orEmpty() ||
+			format.text.toString() != original?.format.orEmpty() ||
 			(original != null && category != original.category)
 }
+
+val Category.hasFormat get() = this == Category.Card || this == Category.Key || this == Category.Other
 
 class Message(@param:StringRes val text: Int, val argument: Any? = null, val undo: (() -> Unit)? = null)
 
@@ -180,6 +187,7 @@ class VaultViewModel(
 			title = draft.title.text.trim().toString(),
 			content = draft.content.text.toString(),
 			category = draft.category,
+			format = draft.activeFormat,
 			updatedAt = now
 		)
 		update(items.filter { it.id != saved.id } + saved)

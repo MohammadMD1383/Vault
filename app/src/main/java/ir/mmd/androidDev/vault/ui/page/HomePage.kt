@@ -439,7 +439,7 @@ private fun ItemRow(
 	var menuOpen by remember { mutableStateOf(false) }
 	
 	fun copy() {
-		SecretClipboard.copy(context, item.content)
+		SecretClipboard.copy(context, item.contentToCopy())
 		haptics.performHapticFeedback(HapticFeedbackType.Confirm)
 	}
 	

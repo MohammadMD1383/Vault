@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 enum class Category {
-	Login, Card, Note, Key, Other;
+	Login, Authenticator, Card, Note, Key, Other;
 	
 	companion object {
 		/** Unknown names come from newer versions of the app, so they must not break loading. */
@@ -14,6 +14,7 @@ enum class Category {
 }
 
 /**
+ * @property format how to show the content, see [ContentFormat], or empty to show it as it is
  * @property createdAt epoch millis, or 0 for items saved before Vault kept dates
  * @property updatedAt epoch millis, or 0 for items saved before Vault kept dates
  */
@@ -23,15 +24,20 @@ data class VaultItem(
 	val content: String,
 	val category: Category = Category.Other,
 	val favorite: Boolean = false,
+	val format: String = "",
 	val createdAt: Long = 0,
 	val updatedAt: Long = 0
 ) {
+	/** What the user needs to have on the clipboard. For an authenticator, that is the current code. */
+	fun contentToCopy() = if (category == Category.Authenticator) Totp.parse(content)?.code() ?: content else content
+	
 	fun toJson(): JSONObject = JSONObject()
 		.put("id", id)
 		.put("title", title)
 		.put("content", content)
 		.put("category", category.name)
 		.put("favorite", favorite)
+		.put("format", format)
 		.put("createdAt", createdAt)
 		.put("updatedAt", updatedAt)
 	
@@ -42,6 +48,7 @@ data class VaultItem(
 			content = json.getString("content"),
 			category = Category.of(json.optString("category")),
 			favorite = json.optBoolean("favorite"),
+			format = json.optString("format"),
 			createdAt = json.optLong("createdAt"),
 			updatedAt = json.optLong("updatedAt")
 		)
