@@ -1,44 +1,149 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <string name="app_name">والت</string>
-    <string name="search_field_placeholder">جستجو …</string>
+    <string name="search_field_placeholder">جستجو در والت</string>
     <string name="text_back">بازگشت</string>
+    <string name="text_close">بستن</string>
     <string name="text_clear">پاک کردن</string>
-    <string name="text_enabled">فعال</string>
-    <string name="text_disabled">غیر فعال</string>
-    <string name="auth_sub_title">ثابت کنید که این شما هستید</string>
     <string name="text_settings">تنظیمات</string>
-    <string name="settings_enable_auth">فعال کردن احراز هویت</string>
-    <string name="settings_enable_re_auth">احراز هویت مجدد هنگامی که برنامه به پس زمینه منتقل شود</string>
     <string name="text_save">ذخیره</string>
     <string name="text_cancel">لغو</string>
-    <string name="text_search">جستجو</string>
+    <string name="text_continue">ادامه</string>
+    <string name="text_open">باز کردن</string>
     <string name="text_add">افزودن</string>
-    <string name="text_empty_home">یک مورد جدید را با کلیلک بر روی این نماد در پایین صفحه اضافه کنید</string>
-    <string name="text_copied">کپی شد!</string>
     <string name="text_more">بیشتر</string>
+    <string name="text_copy">کپی</string>
+    <string name="text_copied">کپی شد</string>
     <string name="text_edit">ویرایش</string>
     <string name="text_delete">حذف</string>
-    <string name="text_edit_item">ویرایش محتوا</string>
-    <string name="text_new_item">محتوای جدید</string>
-    <string name="text_key">کلید</string>
-    <string name="text_error">خطا</string>
-    <string name="error_key_cannot_be_empty">کلید نمی‌تواند خالی باشد</string>
-    <string name="text_content">محتوا</string>
-    <string name="error_content_cannot_be_empty">محتوا نمی‌تواند خالی باشد</string>
-    <string name="welcome_to_vault">به والت خوش آمدید</string>
-    <string name="text_fingerprint">اثر انگشت</string>
-    <string name="text_touch_to_auth">برای احراز هویت، نماد بالا را لمس کنید</string>
+    <string name="text_undo">واگرد</string>
+    <string name="text_favorite">مورد علاقه</string>
+    <string name="text_add_favorite">افزودن به موارد علاقه</string>
+    <string name="text_unfavorite">حذف از موارد علاقه</string>
+    <string name="text_reveal">برای نمایش لمس کنید</string>
+    <string name="text_hide">برای پنهان کردن لمس کنید</string>
+    <string name="text_just_now">همین حالا</string>
+    <string name="text_expanded">باز</string>
+    <string name="text_collapsed">بسته</string>
+    <string name="copy_item">کپی کردن %1$s</string>
+    <string name="content_hidden">محتوای پنهان</string>
+
+    <!-- lock screen -->
     <string name="auth_title">باز کردن والت</string>
-    <string name="text_copy">کپی</string>
-    <string name="settings_close_preview_after_copy">بستن پیش‌نمایش پس از کپی کردن</string>
-    <string name="text_okay">تایید</string>
-    <string name="confirm_delete_item">آیا از حذف کردن این مورد اطمینان دارید؟</string>
-    <string name="text_selected_option">گزینه انتخاب شده</string>
-    <string name="text_theme">پوسته</string>
-    <string name="tr_SystemDefault" tools:keep="@string/tr_SystemDefault">پیش فرض سیستم</string>
-    <string name="tr_Dark" tools:keep="@string/tr_Dark">تیره</string>
-    <string name="tr_Light" tools:keep="@string/tr_Light">روشن</string>
-    <string name="text_import_data">وارد کردن اطلاعات</string>
-    <string name="text_export_data">خروجی گرفتن اطلاعات</string>
+    <string name="auth_sub_title">ثابت کنید که این شما هستید</string>
+    <string name="lock_title">والت قفل است</string>
+    <string name="lock_text">برای ورود از اثر انگشت، چهره یا قفل صفحه استفاده کنید</string>
+    <string name="text_unlock">باز کردن قفل</string>
+
+    <!-- home -->
+    <plurals name="item_count">
+        <item quantity="one">%1$d مورد در جای امن</item>
+        <item quantity="other">%1$d مورد در جای امن</item>
+    </plurals>
+    <string name="item_updated">به‌روزرسانی: %1$s</string>
+    <string name="filter_all">همه</string>
+    <string name="filter_favorites">موارد علاقه</string>
+    <string name="text_sort">مرتب‌سازی</string>
+    <string name="sort_name">بر اساس نام</string>
+    <string name="sort_newest">جدیدترین‌ها</string>
+    <string name="empty_title">هنوز چیزی اینجا نیست</string>
+    <string name="empty_text">برای ذخیرهٔ اولین رمز، کارت یا یادداشت خود دکمهٔ به‌علاوه را لمس کنید.</string>
+    <string name="no_results_title">موردی پیدا نشد</string>
+    <string name="no_results_text">کلمه یا دستهٔ دیگری را امتحان کنید.</string>
+    <string name="delete_title">این مورد حذف شود؟</string>
+    <string name="delete_text">«%1$s» از والت شما حذف می‌شود.</string>
+    <string name="load_failed_title">والت باز نشد</string>
+    <string name="load_failed_text">اطلاعات شما هنوز در این گوشی است و چیزی تغییر نکرده. دوباره امتحان کنید یا ابتدا گوشی را ری‌استارت کنید.</string>
+    <string name="text_try_again">تلاش دوباره</string>
+    <string name="text_start_over">شروع از نو</string>
+    <string name="start_over_title">با والت خالی شروع می‌کنید؟</string>
+    <string name="start_over_text">فقط وقتی این کار را بکنید که فایل پشتیبان دارید. والتی که باز نمی‌شود کنار گذاشته می‌شود و حذف نمی‌شود.</string>
+
+    <!-- categories -->
+    <string name="category_login">حساب کاربری</string>
+    <string name="category_card">کارت</string>
+    <string name="category_note">یادداشت</string>
+    <string name="category_key">پین یا کلید</string>
+    <string name="category_other">سایر</string>
+
+    <!-- editor -->
+    <string name="text_new_item">مورد جدید</string>
+    <string name="text_edit_item">ویرایش مورد</string>
+    <string name="text_key">نام</string>
+    <string name="text_content">محتوا</string>
+    <string name="error_key_cannot_be_empty">نام نمی‌تواند خالی باشد</string>
+    <string name="error_content_cannot_be_empty">محتوا نمی‌تواند خالی باشد</string>
+    <string name="discard_title">تغییرات نادیده گرفته شود؟</string>
+    <string name="discard_text">آنچه نوشته‌اید از بین می‌رود.</string>
+    <string name="text_discard">نادیده گرفتن</string>
+
+    <!-- 2FA codes, display formats and the password generator -->
+    <string name="category_authenticator">کد دو مرحله‌ای</string>
+    <string name="text_setup_key">کلید راه‌اندازی</string>
+    <string name="setup_key_help">کلید یا پیوند otpauth:// را که سایت می‌دهد اینجا جای‌گذاری کنید</string>
+    <string name="error_setup_key">این کلید راه‌اندازی معتبر نیست</string>
+    <string name="text_format">قالب نمایش (اختیاری)</string>
+    <string name="format_help"># یعنی رقم، A یعنی حرف و * یعنی هر نویسه. هنگام کپی، متن اصلی کپی می‌شود.</string>
+    <string name="error_format">برای نویسه‌ها از # یا A یا * استفاده کنید</string>
+    <string name="error_does_not_fit">محتوا با قالب نمایش زیر جور نیست</string>
+    <string name="generator_title">ساختن رمز</string>
+    <string name="generator_length">%1$d نویسه</string>
+    <string name="generator_lowercase">حروف کوچک</string>
+    <string name="generator_uppercase">حروف بزرگ</string>
+    <string name="generator_digits">ارقام</string>
+    <string name="generator_symbols">نمادها</string>
+    <string name="generator_another">یکی دیگر</string>
+    <string name="generator_use">استفاده</string>
+    <string name="strength_weak">ضعیف</string>
+    <string name="strength_fair">متوسط</string>
+    <string name="strength_good">خوب</string>
+    <string name="strength_strong">قوی</string>
+
+    <!-- settings -->
+    <string name="settings_appearance">ظاهر</string>
+    <string name="theme_system">سیستم</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
+    <string name="palette_wallpaper">کاغذدیواری</string>
+    <string name="palette_lagoon">مرداب</string>
+    <string name="palette_iris">زنبق</string>
+    <string name="palette_ember">اخگر</string>
+    <string name="settings_security">امنیت و حریم خصوصی</string>
+    <string name="settings_enable_auth">قفل کردن والت</string>
+    <string name="settings_enable_auth_text">درخواست اثر انگشت، چهره یا قفل صفحه</string>
+    <string name="settings_enable_re_auth">قفل هنگام خروج</string>
+    <string name="settings_enable_re_auth_text">هر بار که برمی‌گردید دوباره پرسیده می‌شود</string>
+    <string name="settings_hide_in_recents">پنهان کردن در برنامه‌های اخیر</string>
+    <string name="settings_hide_in_recents_text">از اسکرین‌شات و ضبط صفحه هم جلوگیری می‌کند</string>
+    <string name="settings_conceal">پوشاندن محتوا</string>
+    <string name="settings_conceal_text">تا وقتی لمس نکنید نقطه نمایش داده می‌شود، به جز یادداشت‌ها</string>
+    <string name="settings_clear_clipboard">پاک کردن کلیپ‌بورد</string>
+    <string name="settings_clear_clipboard_text">حدود ۳۰ ثانیه پس از کپی کردن</string>
+    <string name="settings_close_after_copy">بازگشت پس از کپی</string>
+    <string name="settings_close_after_copy_text">مورد را می‌بندد و به فهرست برمی‌گردد</string>
+    <string name="settings_backup">پشتیبان‌گیری</string>
+    <string name="settings_backup_text">والت شما فقط برای همین گوشی رمزگذاری شده است. برای انتقال به گوشی دیگر یا حفظ اطلاعات در صورت گم شدن آن، فایل پشتیبان بگیرید.</string>
+    <string name="text_import_data">وارد کردن پشتیبان</string>
+    <string name="settings_import_text">به والت شما اضافه می‌شود. پشتیبان نسخه‌های قدیمی هم کار می‌کند</string>
+    <string name="text_export_data">گرفتن پشتیبان</string>
+    <string name="backup_never">هنوز پشتیبان گرفته نشده</string>
+    <string name="backup_last">آخرین پشتیبان: %1$s</string>
+    <string name="backup_new_password_title">یک رمز انتخاب کنید</string>
+    <string name="backup_new_password_text">برای باز کردن پشتیبان به آن نیاز دارید و هیچ‌کس نمی‌تواند آن را بازیابی کند.</string>
+    <string name="backup_password_title">باز کردن پشتیبان</string>
+    <string name="backup_password_text">رمزی را وارد کنید که هنگام گرفتن این پشتیبان انتخاب کردید.</string>
+    <string name="text_password">رمز</string>
+    <string name="text_repeat_password">تکرار رمز</string>
+
+    <!-- messages -->
+    <string name="message_deleted">«%1$s» حذف شد</string>
+    <string name="message_exported">پشتیبان ذخیره شد</string>
+    <string name="message_imported">%1$d مورد اضافه شد</string>
+    <string name="message_nothing_imported">همهٔ موارد این پشتیبان از قبل موجود است</string>
+    <string name="error_save">آخرین تغییر ذخیره نشد</string>
+    <string name="error_export">پشتیبان ذخیره نشد</string>
+    <string name="error_not_a_backup">این فایل پشتیبان والت نیست</string>
+    <string name="error_no_screen_lock">ابتدا برای گوشی قفل صفحه تنظیم کنید</string>
+    <string name="error_wrong_password">رمز اشتباه است یا فایل آسیب دیده</string>
+    <string name="error_short_password">حداقل %1$d نویسه وارد کنید</string>
+    <string name="error_passwords_differ">رمزها یکسان نیستند</string>
 </resources>
