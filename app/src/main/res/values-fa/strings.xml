@@ -109,7 +109,7 @@
     <string name="palette_ember">اخگر</string>
     <string name="settings_security">امنیت و حریم خصوصی</string>
     <string name="settings_enable_auth">قفل کردن والت</string>
-    <string name="settings_enable_auth_text">درخواست اثر انگشت، چهره یا قفل صفحه</string>
+    <string name="settings_enable_auth_text">رمزگذاری با رمزی که فقط شما می‌دانید</string>
     <string name="settings_enable_re_auth">قفل هنگام خروج</string>
     <string name="settings_enable_re_auth_text">هر بار که برمی‌گردید دوباره پرسیده می‌شود</string>
     <string name="settings_hide_in_recents">پنهان کردن در برنامه‌های اخیر</string>
@@ -146,4 +146,30 @@
     <string name="error_wrong_password">رمز اشتباه است یا فایل آسیب دیده</string>
     <string name="error_short_password">حداقل %1$d نویسه وارد کنید</string>
     <string name="error_passwords_differ">رمزها یکسان نیستند</string>
+
+    <!-- vault password and fingerprint -->
+    <string name="text_not_now">فعلاً نه</string>
+    <string name="text_use_password">استفاده از رمز</string>
+    <string name="text_choose_password">انتخاب رمز</string>
+    <string name="text_change_password">تغییر رمز</string>
+    <string name="text_forgot_password">رمز را فراموش کرده‌اید؟</string>
+    <string name="lock_text_password">برای رمزگشایی، رمز والت را وارد کنید</string>
+    <string name="lock_text_fingerprint">برای رمزگشایی از اثر انگشت، چهره یا رمز والت استفاده کنید</string>
+    <string name="forgot_password_text">هیچ‌کس بدون رمز نمی‌تواند این والت را باز کند. می‌توانید با والت خالی شروع کنید و اگر فایل پشتیبان دارید آن را وارد کنید. والت قفل‌شده کنار گذاشته می‌شود و حذف نمی‌شود.</string>
+    <string name="fingerprint_add_title">باز کردن با اثر انگشت یا چهره</string>
+    <string name="fingerprint_add_text">همچنان می‌توانید از رمز استفاده کنید</string>
+    <string name="offer_password_title">با رمز رمزگذاری شود؟</string>
+    <string name="offer_password_text">تا امروز قفل فقط صفحه‌ای جلوی والت بود. با انتخاب رمز، والت تا وقتی رمز یا اثر انگشت خود را وارد نکنید رمزگشایی نمی‌شود.</string>
+    <string name="vault_password_text">والت فقط با این رمز باز می‌شود، و با اثر انگشت اگر آن را اضافه کنید. هیچ‌کس نمی‌تواند رمز را بازیابی کند، پس فایل پشتیبان هم بگیرید.</string>
+    <string name="settings_lock_password_text">با رمز شما رمزگذاری شده است</string>
+    <string name="settings_lock_screen_text">از قفل صفحه استفاده می‌کند. برای رمزگذاری با رمز، یک رمز انتخاب کنید</string>
+    <string name="settings_password_text">والت با آن رمزگشایی می‌شود. فایل‌های پشتیبان رمز جداگانه دارند</string>
+    <string name="settings_fingerprint">اثر انگشت یا چهره</string>
+    <string name="settings_fingerprint_text">باز کردن قفل بدون نوشتن رمز</string>
+    <string name="message_password_set">والت با رمز شما رمزگذاری شد</string>
+    <string name="error_password_not_set">رمز تنظیم نشد و چیزی تغییر نکرد</string>
+    <string name="error_wrong_vault_password">رمز اشتباه است</string>
+    <string name="error_fingerprint">انجام نشد. از رمز استفاده کنید</string>
+    <string name="error_fingerprint_changed">اثر انگشت‌ها یا چهره‌های این گوشی تغییر کرده‌اند. از رمز استفاده کنید و بعد این گزینه را دوباره در تنظیمات روشن کنید</string>
+    <string name="error_no_fingerprint">ابتدا در تنظیمات گوشی اثر انگشت اضافه کنید. تشخیص چهرهٔ بعضی گوشی‌ها برای این کار به اندازهٔ کافی امن نیست</string>
 </resources>

@@ -1,5 +1,6 @@
 package ir.mmd.androidDev.vault.data
 
+import ir.mmd.androidDev.vault.FakeFingerprintKeys
 import ir.mmd.androidDev.vault.FakeKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +24,8 @@ class VaultDataTest {
 	val folder = TemporaryFolder()
 	
 	private val keys = FakeKeys()
+	private val fingerprintKeys = FakeFingerprintKeys()
+	private val password get() = "correct horse".toCharArray()
 	private lateinit var store: VaultStore
 	private val vaultFile get() = File(folder.root, "vault.enc")
 	private val legacyFile get() = File(folder.root, "ir.mmd.androidDev.vault.MainActivity.items")
@@ -33,9 +36,12 @@ class VaultDataTest {
 	
 	private fun resource(name: String) = javaClass.getResourceAsStream("/$name")!!.readBytes()
 	
+	/** Like opening the app again: the same files and keys, but nothing in memory. */
+	private fun newStore() = VaultStore(folder.root, keys, fingerprintKeys, iterations = 1000)
+	
 	@Before
 	fun setUp() {
-		store = VaultStore(folder.root, keys)
+		store = newStore()
 	}
 	
 	@Test
@@ -112,5 +118,66 @@ class VaultDataTest {
 		val merged = current.mergedWith(imported)
 		assertEquals(listOf("Mail" to "new", "Mail (2)" to "old", "Wifi" to "x"), merged.map { it.title to it.content })
 		assertEquals(merged, merged.mergedWith(imported))
+	}
+	
+	@Test
+	fun `a password encrypts an existing vault`() {
+		store.save(items)
+		assertFalse(store.hasPassword)
+		store.setPassword(password, items)
+		store.save(items + items[0].copy(id = "new"))
+		
+		store = newStore()
+		assertTrue(store.hasPassword)
+		assertThrows(GeneralSecurityException::class.java) { store.load() }
+		assertThrows(WrongPasswordException::class.java) { store.unlock("wrong".toCharArray()) }
+		assertEquals(3, store.unlock(password).size)
+		assertFalse("s3cret-value" in String(vaultFile.readBytes(), Charsets.ISO_8859_1))
+	}
+	
+	@Test
+	fun `a locked vault cannot be overwritten`() {
+		store.setPassword(password, items)
+		store.lock()
+		val bytes = vaultFile.readBytes()
+		assertThrows(GeneralSecurityException::class.java) { store.save(emptyList()) }
+		assertThrows(GeneralSecurityException::class.java) { store.setPassword("another".toCharArray(), emptyList()) }
+		assertThrows(GeneralSecurityException::class.java) { store.removePassword(emptyList()) }
+		assertTrue(vaultFile.readBytes().contentEquals(bytes))
+		assertEquals(items, store.unlock(password))
+	}
+	
+	@Test
+	fun `the password alone does not open the vault on another phone`() {
+		store.setPassword(password, items)
+		val elsewhere = VaultStore(folder.root, FakeKeys().apply { findOrCreate() }, FakeFingerprintKeys())
+		val error = assertThrows(GeneralSecurityException::class.java) { elsewhere.unlock(password) }
+		assertFalse(error is WrongPasswordException)
+	}
+	
+	@Test
+	fun `a fingerprint opens the vault and survives a new password`() {
+		store.setPassword(password, items)
+		store.addFingerprint(store.fingerprintSetupCipher())
+		store.setPassword("another one".toCharArray(), items)
+		
+		store = newStore()
+		assertTrue(store.hasFingerprint)
+		assertEquals(items, store.unlock(store.fingerprintUnlockCipher()))
+		store.save(items.take(1))
+		assertThrows(WrongPasswordException::class.java) { newStore().unlock(password) }
+		assertEquals(items.take(1), newStore().unlock("another one".toCharArray()))
+	}
+	
+	@Test
+	fun `removing the password also removes the fingerprint`() {
+		store.setPassword(password, items)
+		store.addFingerprint(store.fingerprintSetupCipher())
+		store.removePassword(items)
+		
+		store = newStore()
+		assertFalse(store.hasPassword)
+		assertFalse(store.hasFingerprint)
+		assertEquals(items, store.load())
 	}
 }

@@ -34,6 +34,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPasteOff
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Upload
@@ -82,9 +84,9 @@ import ir.mmd.androidDev.vault.model.AppSettings.Palette
 import ir.mmd.androidDev.vault.model.AppSettings.Theme
 import ir.mmd.androidDev.vault.ui.VaultActions
 import ir.mmd.androidDev.vault.ui.component.BackButton
-import ir.mmd.androidDev.vault.ui.component.BackupPasswordDialog
 import ir.mmd.androidDev.vault.ui.component.PageMaxWidth
 import ir.mmd.androidDev.vault.ui.component.PageTitle
+import ir.mmd.androidDev.vault.ui.component.PasswordDialog
 import ir.mmd.androidDev.vault.ui.theme.colorSchemeOf
 import ir.mmd.androidDev.vault.ui.theme.isVaultDark
 import ir.mmd.androidDev.vault.ui.theme.supportsWallpaperColors
@@ -96,6 +98,7 @@ fun SettingsPage(viewModel: VaultViewModel, actions: VaultActions, onBack: () ->
 	val colors = MaterialTheme.colorScheme
 	var choosingPassword by remember { mutableStateOf(false) }
 	val motion = MaterialTheme.motionScheme
+	val ready = !viewModel.working && viewModel.loadState == VaultViewModel.LoadState.Ready
 	
 	Scaffold(
 		containerColor = colors.surfaceContainer,
@@ -127,33 +130,53 @@ fun SettingsPage(viewModel: VaultViewModel, actions: VaultActions, onBack: () ->
 				
 				Section(R.string.settings_security) {
 					Toggle(
-						0, 6, Icons.Rounded.Fingerprint,
-						R.string.settings_enable_auth, R.string.settings_enable_auth_text,
-						AppSettings.authenticationEnabled, actions::setAuthenticationEnabled
+						0, 8, Icons.Rounded.Lock,
+						R.string.settings_enable_auth,
+						when {
+							viewModel.hasPassword -> R.string.settings_lock_password_text
+							AppSettings.authenticationEnabled -> R.string.settings_lock_screen_text
+							else -> R.string.settings_enable_auth_text
+						},
+						AppSettings.authenticationEnabled,
+						{ if (it) viewModel.choosingPassword = true else viewModel.removeLock() },
+						enabled = ready
+					)
+					Action(
+						1, 8, Icons.Rounded.Key,
+						stringResource(if (viewModel.hasPassword) R.string.text_change_password else R.string.text_choose_password),
+						stringResource(R.string.settings_password_text),
+						enabled = ready && AppSettings.authenticationEnabled
+					) { viewModel.choosingPassword = true }
+					Toggle(
+						2, 8, Icons.Rounded.Fingerprint,
+						R.string.settings_fingerprint, R.string.settings_fingerprint_text,
+						viewModel.hasFingerprint,
+						{ if (it) actions.addFingerprint() else viewModel.removeFingerprint() },
+						enabled = ready && viewModel.hasPassword
 					)
 					Toggle(
-						1, 6, Icons.Rounded.LockClock,
+						3, 8, Icons.Rounded.LockClock,
 						R.string.settings_enable_re_auth, R.string.settings_enable_re_auth_text,
 						AppSettings.lockOnLeave, { AppSettings.lockOnLeave = it },
 						enabled = AppSettings.authenticationEnabled
 					)
 					Toggle(
-						2, 6, Icons.Rounded.VisibilityOff,
+						4, 8, Icons.Rounded.VisibilityOff,
 						R.string.settings_hide_in_recents, R.string.settings_hide_in_recents_text,
 						AppSettings.hideInRecents, { AppSettings.hideInRecents = it }
 					)
 					Toggle(
-						3, 6, Icons.Rounded.Password,
+						5, 8, Icons.Rounded.Password,
 						R.string.settings_conceal, R.string.settings_conceal_text,
 						AppSettings.concealContent, { AppSettings.concealContent = it }
 					)
 					Toggle(
-						4, 6, Icons.Rounded.ContentPasteOff,
+						6, 8, Icons.Rounded.ContentPasteOff,
 						R.string.settings_clear_clipboard, R.string.settings_clear_clipboard_text,
 						AppSettings.clearClipboard, { AppSettings.clearClipboard = it }
 					)
 					Toggle(
-						5, 6, Icons.AutoMirrored.Rounded.ExitToApp,
+						7, 8, Icons.AutoMirrored.Rounded.ExitToApp,
 						R.string.settings_close_after_copy, R.string.settings_close_after_copy_text,
 						AppSettings.closeAfterCopy, { AppSettings.closeAfterCopy = it }
 					)
@@ -166,7 +189,6 @@ fun SettingsPage(viewModel: VaultViewModel, actions: VaultActions, onBack: () ->
 						color = colors.onSurfaceVariant,
 						modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
 					)
-					val ready = !viewModel.working && viewModel.loadState == VaultViewModel.LoadState.Ready
 					Action(
 						0, 2, Icons.Rounded.Upload,
 						stringResource(R.string.text_export_data),
@@ -193,10 +215,10 @@ fun SettingsPage(viewModel: VaultViewModel, actions: VaultActions, onBack: () ->
 		}
 	}
 	
-	if (choosingPassword) BackupPasswordDialog(
+	if (choosingPassword) PasswordDialog(
+		title = stringResource(R.string.backup_new_password_title),
+		text = stringResource(R.string.backup_new_password_text),
 		isNew = true,
-		wrongPassword = false,
-		working = false,
 		onConfirm = {
 			choosingPassword = false
 			viewModel.prepareExport(it)

@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -52,19 +55,23 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import ir.mmd.androidDev.vault.R
 import ir.mmd.androidDev.vault.VaultViewModel
-import ir.mmd.androidDev.vault.ui.component.BackupPasswordDialog
+import ir.mmd.androidDev.vault.model.AppSettings
+import ir.mmd.androidDev.vault.ui.component.ConfirmDialog
 import ir.mmd.androidDev.vault.ui.component.LocalPageVisibility
 import ir.mmd.androidDev.vault.ui.component.LocalSharedTransition
+import ir.mmd.androidDev.vault.ui.component.PasswordDialog
 import ir.mmd.androidDev.vault.ui.page.EditorPage
 import ir.mmd.androidDev.vault.ui.page.HomePage
 import ir.mmd.androidDev.vault.ui.page.ItemPage
 import ir.mmd.androidDev.vault.ui.page.LockPage
 import ir.mmd.androidDev.vault.ui.page.SettingsPage
+import kotlinx.coroutines.launch
 
 /** What only the activity can do. */
 interface VaultActions {
 	fun authenticate()
-	fun setAuthenticationEnabled(enabled: Boolean)
+	val canUseFingerprint: Boolean
+	fun addFingerprint()
 	fun export()
 	fun import()
 }
@@ -108,9 +115,10 @@ fun VaultApp(viewModel: VaultViewModel, actions: VaultActions) {
 		if (!viewModel.locked) {
 			val lifecycle = LocalLifecycleOwner.current.lifecycle
 			LaunchedEffect(lifecycle) {
-				// The file picker can't be opened from the background.
+				// The file picker and the fingerprint prompt can't be opened from the background.
 				lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-					viewModel.exportReady.collect { actions.export() }
+					launch { viewModel.exportReady.collect { actions.export() } }
+					launch { viewModel.passwordSet.collect { if (actions.canUseFingerprint) actions.addFingerprint() } }
 				}
 			}
 			
@@ -118,12 +126,39 @@ fun VaultApp(viewModel: VaultViewModel, actions: VaultActions) {
 				SnackbarHost(snackbar, Modifier.navigationBarsPadding().imePadding().padding(bottom = 88.dp))
 			}
 			
-			if (viewModel.importPending != null) BackupPasswordDialog(
+			if (viewModel.importPending != null) PasswordDialog(
+				title = stringResource(R.string.backup_password_title),
+				text = stringResource(R.string.backup_password_text),
 				isNew = false,
 				wrongPassword = viewModel.importPasswordWrong,
 				working = viewModel.working,
 				onConfirm = viewModel::finishImport,
 				onDismissRequest = viewModel::cancelImport
+			)
+			
+			if (viewModel.choosingPassword) PasswordDialog(
+				title = stringResource(R.string.backup_new_password_title),
+				text = stringResource(R.string.vault_password_text),
+				isNew = true,
+				working = viewModel.working,
+				onConfirm = viewModel::setPassword,
+				onDismissRequest = { if (!viewModel.working) viewModel.choosingPassword = false }
+			)
+			else if (
+				AppSettings.authenticationEnabled && !viewModel.hasPassword && !AppSettings.passwordOffered &&
+				viewModel.loadState == VaultViewModel.LoadState.Ready
+			) ConfirmDialog(
+				icon = Icons.Rounded.Password,
+				title = stringResource(R.string.offer_password_title),
+				text = stringResource(R.string.offer_password_text),
+				confirmLabel = stringResource(R.string.text_choose_password),
+				dismissLabel = stringResource(R.string.text_not_now),
+				onConfirm = {
+					AppSettings.passwordOffered = true
+					viewModel.choosingPassword = true
+				},
+				onDismissRequest = { AppSettings.passwordOffered = true },
+				destructive = false
 			)
 		}
 	}

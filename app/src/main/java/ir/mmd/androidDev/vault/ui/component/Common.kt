@@ -19,6 +19,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Text
@@ -39,6 +40,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import ir.mmd.androidDev.vault.R
@@ -107,6 +109,7 @@ fun ConfirmDialog(
 	confirmLabel: String,
 	onConfirm: () -> Unit,
 	onDismissRequest: () -> Unit,
+	dismissLabel: String = stringResource(R.string.text_cancel),
 	destructive: Boolean = true
 ) = AlertDialog(
 	onDismissRequest = onDismissRequest,
@@ -123,18 +126,20 @@ fun ConfirmDialog(
 		) { Text(confirmLabel) }
 	},
 	dismissButton = {
-		TextButton(onDismissRequest, ButtonDefaults.shapes()) { Text(stringResource(R.string.text_cancel)) }
+		TextButton(onDismissRequest, ButtonDefaults.shapes()) { Text(dismissLabel) }
 	}
 )
 
-/** Asks for the password of a backup, twice if [isNew] so that a typo can't make the backup useless. */
+/** Asks for a password, twice if [isNew] so that a typo can't lock the user out. */
 @Composable
-fun BackupPasswordDialog(
+fun PasswordDialog(
+	title: String,
+	text: String,
 	isNew: Boolean,
-	wrongPassword: Boolean,
-	working: Boolean,
 	onConfirm: (CharArray) -> Unit,
-	onDismissRequest: () -> Unit
+	onDismissRequest: () -> Unit,
+	wrongPassword: Boolean = false,
+	working: Boolean = false
 ) {
 	val password = rememberTextFieldStateUnsaved()
 	val repeated = rememberTextFieldStateUnsaved()
@@ -143,15 +148,10 @@ fun BackupPasswordDialog(
 	
 	AlertDialog(
 		onDismissRequest = onDismissRequest,
-		title = {
-			Text(
-				stringResource(if (isNew) R.string.backup_new_password_title else R.string.backup_password_title),
-				style = MaterialTheme.typography.headlineSmallEmphasized
-			)
-		},
+		title = { Text(title, style = MaterialTheme.typography.headlineSmallEmphasized) },
 		text = {
 			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-				Text(stringResource(if (isNew) R.string.backup_new_password_text else R.string.backup_password_text))
+				Text(text)
 				PasswordField(
 					password,
 					stringResource(R.string.text_password),
@@ -168,11 +168,12 @@ fun BackupPasswordDialog(
 					stringResource(R.string.text_repeat_password),
 					error = if (repeated.text.isNotEmpty() && !matches) stringResource(R.string.error_passwords_differ) else null
 				)
+				if (working) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
 			}
 		},
 		confirmButton = {
 			Button(
-				onClick = { onConfirm(CharArray(password.text.length) { password.text[it] }) },
+				onClick = { onConfirm(password.toCharArray()) },
 				shapes = ButtonDefaults.shapes(),
 				enabled = !working && if (isNew) longEnough && matches else password.text.isNotEmpty()
 			) { Text(stringResource(if (isNew) R.string.text_continue else R.string.text_open)) }
@@ -185,16 +186,25 @@ fun BackupPasswordDialog(
 
 /** Unlike `rememberTextFieldState`, this never puts the text in the saved instance state, which leaves the app. */
 @Composable
-private fun rememberTextFieldStateUnsaved() = remember { TextFieldState() }
+fun rememberTextFieldStateUnsaved() = remember { TextFieldState() }
+
+fun TextFieldState.toCharArray() = CharArray(text.length) { text[it] }
 
 @Composable
-private fun PasswordField(state: TextFieldState, label: String, error: String?) = SecureTextField(
+fun PasswordField(
+	state: TextFieldState,
+	label: String,
+	error: String?,
+	modifier: Modifier = Modifier,
+	onDone: (() -> Unit)? = null
+) = SecureTextField(
 	state = state,
 	label = { Text(label) },
 	isError = error != null,
 	supportingText = error?.let { { Text(it) } },
 	shape = MaterialTheme.shapes.large,
 	colors = softTextFieldColors(),
-	keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-	modifier = Modifier.fillMaxWidth()
+	keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (onDone == null) ImeAction.Default else ImeAction.Done),
+	onKeyboardAction = onDone?.let { { _ -> it() } },
+	modifier = modifier.fillMaxWidth()
 )
