@@ -32,7 +32,7 @@ class MainActivity : FragmentActivity() {
 		viewModel.import(it)
 	}
 	
-	// Android 9 and 10 can't combine strong biometrics with the screen lock.
+	// For a lock without a password. Android 9 and 10 can't combine strong biometrics with the screen lock.
 	private val authenticators = when (Build.VERSION.SDK_INT) {
 		28, 29 -> BIOMETRIC_WEAK or DEVICE_CREDENTIAL
 		else -> BIOMETRIC_STRONG or DEVICE_CREDENTIAL
@@ -43,12 +43,12 @@ class MainActivity : FragmentActivity() {
 	private val actions = object : VaultActions {
 		override fun authenticate() = this@MainActivity.authenticate()
 		
-		override fun setAuthenticationEnabled(enabled: Boolean) {
-			when {
-				!enabled -> AppSettings.authenticationEnabled = false
-				canAuthenticate() -> authenticate()
-				else -> viewModel.show(Message(R.string.error_no_screen_lock))
-			}
+		override val canUseFingerprint
+			get() = BiometricManager.from(this@MainActivity).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+		
+		override fun addFingerprint() {
+			if (canUseFingerprint) promptFingerprint(adding = true)
+			else viewModel.show(Message(R.string.error_no_fingerprint))
 		}
 		
 		override fun export() = exportLauncher.launch("vault.bak")
@@ -66,8 +66,12 @@ class MainActivity : FragmentActivity() {
 		biometricPrompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
 			override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
 				viewModel.authenticating = false
-				// If the vault isn't locked, the prompt came from the switch in the settings.
-				if (viewModel.locked) viewModel.unlock() else AppSettings.authenticationEnabled = true
+				val cipher = result.cryptoObject?.cipher
+				when {
+					cipher == null -> viewModel.unlock()
+					viewModel.addingFingerprint -> viewModel.addFingerprint(cipher)
+					else -> viewModel.unlock(cipher)
+				}
 			}
 			
 			override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -100,7 +104,27 @@ class MainActivity : FragmentActivity() {
 		else -> true
 	}
 	
+	private fun promptFingerprint(adding: Boolean) {
+		viewModel.addingFingerprint = adding
+		val cipher = viewModel.fingerprintCipher() ?: return
+		viewModel.authenticating = true
+		biometricPrompt.authenticate(
+			BiometricPrompt.PromptInfo.Builder()
+				.setTitle(getString(if (adding) R.string.fingerprint_add_title else R.string.auth_title))
+				.setSubtitle(getString(if (adding) R.string.fingerprint_add_text else R.string.auth_sub_title))
+				.setNegativeButtonText(getString(if (adding) R.string.text_not_now else R.string.text_use_password))
+				.setAllowedAuthenticators(BIOMETRIC_STRONG)
+				.build(),
+			BiometricPrompt.CryptoObject(cipher)
+		)
+	}
+	
 	private fun authenticate() {
+		if (viewModel.hasPassword) {
+			if (viewModel.hasFingerprint) promptFingerprint(adding = false)
+			return
+		}
+		
 		if (!canAuthenticate()) {
 			// Whoever removed the screen lock had to pass it first, and the vault would be stuck otherwise.
 			AppSettings.authenticationEnabled = false

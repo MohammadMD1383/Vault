@@ -25,6 +25,9 @@ object AppSettings {
 	
 	var authenticationEnabled by boolean("authenticationEnabled", false)
 	var lockOnLeave by boolean("lockOnLeave", false)
+	
+	/** Whether someone who already used the lock was asked to choose a password for it. */
+	var passwordOffered by boolean("passwordOffered", false)
 	var hideInRecents by boolean("hideInRecents", true)
 	var concealContent by boolean("concealContent", true)
 	var clearClipboard by boolean("clearClipboard", true)

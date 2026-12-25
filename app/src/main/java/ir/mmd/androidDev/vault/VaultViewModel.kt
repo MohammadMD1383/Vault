@@ -2,6 +2,7 @@ package ir.mmd.androidDev.vault
 
 import android.app.Application
 import android.net.Uri
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.util.Log
 import androidx.annotation.StringRes
 import androidx.compose.foundation.text.input.TextFieldState
@@ -16,6 +17,7 @@ import ir.mmd.androidDev.vault.data.Category
 import ir.mmd.androidDev.vault.data.LegacyFormat
 import ir.mmd.androidDev.vault.data.VaultItem
 import ir.mmd.androidDev.vault.data.VaultStore
+import ir.mmd.androidDev.vault.data.WrongPasswordException
 import ir.mmd.androidDev.vault.data.mergedWith
 import ir.mmd.androidDev.vault.model.AppSettings
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,6 +30,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.security.GeneralSecurityException
+import java.security.UnrecoverableKeyException
+import javax.crypto.Cipher
 
 /** What the editor holds until it is saved. It lives here so that leaving the app doesn't lose it. */
 class Draft(val original: VaultItem?, category: Category) {
@@ -58,6 +62,7 @@ class VaultViewModel(
 	@Suppress("unused") // called by the framework
 	constructor(application: Application) : this(application, VaultStore(application.filesDir), Dispatchers.IO.limitedParallelism(1))
 	
+	/** A vault with a password stays in [Loading] while it is locked. */
 	enum class LoadState { Loading, Ready, Failed }
 	
 	// Saves run one at a time, and outlive the view model so that closing the app can't cancel them.
@@ -69,12 +74,40 @@ class VaultViewModel(
 	var items by mutableStateOf(emptyList<VaultItem>())
 		private set
 	
-	var locked by mutableStateOf(AppSettings.authenticationEnabled)
+	/** Without one, the lock is only a screen in front of the vault and the phone alone can decrypt it. */
+	var hasPassword by mutableStateOf(
+		// If the file can't be read, loading it reports that.
+		try {
+			store.hasPassword
+		} catch (_: IOException) {
+			false
+		}
+	)
 		private set
+	var hasFingerprint by mutableStateOf(store.hasFingerprint)
+		private set
+	
+	var locked by mutableStateOf(hasPassword || AppSettings.authenticationEnabled)
+		private set
+	
+	/** Why the last attempt to unlock didn't work. */
+	var unlockError by mutableStateOf<Int?>(null)
+		private set
+	private var leaves = 0
+	
+	/** Whether the user is being asked for a new password for the vault. */
+	var choosingPassword by mutableStateOf(false)
+	private val passwordSetChannel = Channel<Unit>(Channel.CONFLATED)
+	
+	/** Emits when the vault just got its first password. */
+	val passwordSet = passwordSetChannel.receiveAsFlow()
 	
 	/** Whether the lock screen should open the system prompt by itself, which it does once per lock. */
 	var promptPending = true
 	var authenticating by mutableStateOf(false)
+	
+	/** Whether the prompt is there to add a fingerprint, and not to unlock. */
+	var addingFingerprint = false
 	
 	var draft by mutableStateOf<Draft?>(null)
 		private set
@@ -89,6 +122,9 @@ class VaultViewModel(
 	/** True while a backup is being written or read, which takes a moment by design. */
 	var working by mutableStateOf(false)
 		private set
+	
+	/** What was read from a backup while the vault was locked. */
+	private var importWaiting: List<VaultItem>? = null
 	private var preparedExport: ByteArray? = null
 	private val exportReadyChannel = Channel<Unit>(Channel.CONFLATED)
 	
@@ -99,7 +135,8 @@ class VaultViewModel(
 	val messages = messageChannel.receiveAsFlow()
 	
 	init {
-		load()
+		// The file decides, in case the settings were lost.
+		if (hasPassword) AppSettings.authenticationEnabled = true else load()
 	}
 	
 	fun show(message: Message) {
@@ -111,13 +148,128 @@ class VaultViewModel(
 	fun onLeave() {
 		if (!AppSettings.authenticationEnabled || !AppSettings.lockOnLeave) return
 		// On old Android versions the PIN prompt is a screen of its own, which also counts as leaving.
-		if (locked && authenticating) return
-		locked = true
-		promptPending = true
+		if (locked && authenticating && !hasPassword) return
+		lock()
 	}
 	
+	private fun lock() {
+		leaves++
+		locked = true
+		promptPending = true
+		unlockError = null
+		choosingPassword = false
+		if (!hasPassword) return
+		items = emptyList()
+		loadState = LoadState.Loading
+		storage.launch { store.lock() }
+	}
+	
+	/** For a lock without a password. */
 	fun unlock() {
-		locked = false
+		if (!hasPassword) locked = false
+	}
+	
+	fun unlock(password: CharArray) = unlockWith { store.unlock(password) }
+	
+	/** [cipher] comes from [fingerprintCipher], after the prompt succeeded. */
+	fun unlock(cipher: Cipher) = unlockWith { store.unlock(cipher) }
+	
+	private fun unlockWith(open: () -> List<VaultItem>) = work {
+		unlockError = null
+		val leavesBefore = leaves
+		try {
+			val opened = withContext(storageDispatcher) { open() }
+			// If the user left in the meantime, the vault has been locked again.
+			if (leaves != leavesBefore) return@work
+			items = opened
+			loadState = LoadState.Ready
+			locked = false
+			importWaiting?.let(::addImported)
+			importWaiting = null
+		} catch (_: WrongPasswordException) {
+			unlockError = R.string.error_wrong_vault_password
+		} catch (e: Exception) {
+			Log.e("Vault", "Could not unlock the vault", e)
+			unlockError = R.string.load_failed_title
+		}
+	}
+	
+	/** Encrypts the vault with [password], or with a new one if it already had one. */
+	fun setPassword(password: CharArray) {
+		if (loadState != LoadState.Ready) return
+		val isFirst = !hasPassword
+		work {
+			val current = items
+			try {
+				withContext(storageDispatcher) { store.setPassword(password, current) }
+				hasPassword = true
+				AppSettings.authenticationEnabled = true
+				if (locked) lock() // the user left in the meantime
+				else if (isFirst) passwordSetChannel.send(Unit)
+				show(Message(R.string.message_password_set))
+			} catch (e: Exception) {
+				Log.e("Vault", "Could not set the password", e)
+				show(Message(R.string.error_password_not_set))
+			}
+			choosingPassword = false
+		}
+	}
+	
+	fun removeLock() {
+		if (!hasPassword) {
+			AppSettings.authenticationEnabled = false
+			return
+		}
+		if (loadState != LoadState.Ready) return
+		work {
+			val current = items
+			try {
+				withContext(storageDispatcher) { store.removePassword(current) }
+				hasPassword = false
+				hasFingerprint = false
+				AppSettings.authenticationEnabled = false
+				if (locked) { // the user left in the meantime
+					locked = false
+					load()
+				}
+			} catch (e: Exception) {
+				Log.e("Vault", "Could not remove the password", e)
+				show(Message(R.string.error_save))
+			}
+		}
+	}
+	
+	/** A cipher for the system prompt to approve, or null if there is no usable fingerprint key. */
+	fun fingerprintCipher(): Cipher? = try {
+		if (addingFingerprint) store.fingerprintSetupCipher() else store.fingerprintUnlockCipher()
+	} catch (e: Exception) {
+		Log.w("Vault", "Could not use the fingerprint key", e)
+		if (addingFingerprint) show(Message(R.string.error_fingerprint))
+		else {
+			unlockError = R.string.error_fingerprint
+			if (e is KeyPermanentlyInvalidatedException || e is UnrecoverableKeyException) {
+				unlockError = R.string.error_fingerprint_changed
+				removeFingerprint()
+			}
+		}
+		null
+	}
+	
+	fun addFingerprint(cipher: Cipher) {
+		viewModelScope.launch {
+			try {
+				withContext(storageDispatcher) { store.addFingerprint(cipher) }
+				hasFingerprint = true
+			} catch (e: Exception) {
+				Log.e("Vault", "Could not add the fingerprint", e)
+				show(Message(R.string.error_fingerprint))
+			}
+		}
+	}
+	
+	fun removeFingerprint() {
+		hasFingerprint = false
+		storage.launch { store.removeFingerprint() }
 	}
 	
 	// endregion
@@ -139,6 +291,13 @@ class VaultViewModel(
 	
 	fun startOver() {
 		storage.launch { store.setAside() }
+		if (hasPassword) {
+			hasPassword = false
+			hasFingerprint = false
+			AppSettings.authenticationEnabled = false
+			locked = false
+			unlockError = null
+		}
 		load()
 	}
 	
@@ -208,7 +367,8 @@ class VaultViewModel(
 	 * in the meantime, there is no empty file that looks like a backup.
 	 */
 	fun prepareExport(password: CharArray) = work {
-		preparedExport = withContext(Dispatchers.Default) { Backup.write(items, password) }
+		val current = items
+		preparedExport = withContext(Dispatchers.Default) { Backup.write(current, password) }
 		exportReadyChannel.send(Unit)
 	}
 	
@@ -275,6 +435,10 @@ class VaultViewModel(
 	}
 	
 	private fun addImported(imported: List<VaultItem>) {
+		if (locked && hasPassword) {
+			importWaiting = imported
+			return
+		}
 		if (loadState != LoadState.Ready) return
 		val before = items
 		val merged = before.mergedWith(imported)

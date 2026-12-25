@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
+import ir.mmd.androidDev.vault.FakeFingerprintKeys
 import ir.mmd.androidDev.vault.FakeKeys
 import ir.mmd.androidDev.vault.VaultViewModel
 import ir.mmd.androidDev.vault.data.Backup
@@ -52,13 +53,17 @@ class VaultAppTest {
 	private lateinit var viewModel: VaultViewModel
 	private var prompts = 0
 	private var exports = 0
+	private var fingerprintAvailable = false
+	private val fingerprintKeys = FakeFingerprintKeys()
 	
 	private val actions = object : VaultActions {
 		override fun authenticate() {
 			prompts++
 		}
-		override fun setAuthenticationEnabled(enabled: Boolean) {
-			AppSettings.authenticationEnabled = enabled
+		override val canUseFingerprint get() = fingerprintAvailable
+		override fun addFingerprint() {
+			viewModel.addingFingerprint = true
+			viewModel.addFingerprint(viewModel.fingerprintCipher()!!)
 		}
 		override fun export() {
 			exports++
@@ -69,7 +74,7 @@ class VaultAppTest {
 	@Before
 	fun setUp() {
 		AppSettings.load(ApplicationProvider.getApplicationContext())
-		store = VaultStore(folder.root, FakeKeys())
+		store = VaultStore(folder.root, FakeKeys(), fingerprintKeys, iterations = 1000)
 	}
 	
 	private fun start(vararg items: VaultItem) {
@@ -128,6 +133,7 @@ class VaultAppTest {
 	fun `asks before losing a draft, and keeps it while locked`() {
 		AppSettings.authenticationEnabled = true
 		AppSettings.lockOnLeave = true
+		AppSettings.passwordOffered = true
 		start(mail)
 		viewModel.unlock()
 		rule.onNodeWithContentDescription("Add").performClick()
@@ -271,5 +277,96 @@ class VaultAppTest {
 		rule.onNodeWithText("Couldn’t open your vault").assertIsDisplayed()
 		viewModel.delete(mail.id)
 		assertTrue(folder.root.listFiles()!!.single().readBytes().contentEquals(bytes))
+	}
+	
+	private val password = "correct horse"
+	
+	@Test
+	fun `turning on the lock encrypts with a password and offers the fingerprint`() {
+		fingerprintAvailable = true
+		start(mail)
+		rule.onNodeWithContentDescription("Settings").performClick()
+		rule.onNodeWithText("Lock the vault").performScrollTo().performClick()
+		rule.onNodeWithText("Password").performTextInput(password)
+		rule.onNodeWithText("Repeat password").performTextInput(password)
+		click("Continue")
+		await { viewModel.hasFingerprint && !viewModel.working }
+		assertTrue(AppSettings.authenticationEnabled)
+		assertTrue(store.hasPassword)
+		
+		rule.onNodeWithText("Lock the vault").performClick()
+		await { !viewModel.hasPassword && !viewModel.working }
+		assertEquals(listOf("Mail"), store.load().map { it.title })
+	}
+	
+	@Test
+	fun `forgets everything when locked and opens with the password`() {
+		store.setPassword(password.toCharArray(), listOf(mail))
+		store.lock()
+		AppSettings.lockOnLeave = true
+		start()
+		rule.onNodeWithText("Vault is locked").assertIsDisplayed()
+		assertTrue(AppSettings.authenticationEnabled)
+		viewModel.unlock()
+		assertTrue(viewModel.locked)
+		
+		rule.onNodeWithText("Password").performTextInput("wrong")
+		click("Unlock")
+		rule.onNodeWithText("Wrong password").assertExists()
+		rule.onNodeWithText("Password").performTextReplacement(password)
+		click("Unlock")
+		rule.onNodeWithText("Mail").performClick()
+		
+		viewModel.onLeave()
+		rule.waitForIdle()
+		assertTrue(viewModel.items.isEmpty())
+		rule.onNodeWithText("Vault is locked").assertIsDisplayed()
+		rule.onNodeWithText("Password").performTextInput(password)
+		click("Unlock")
+		rule.onNodeWithText("Tap to reveal").assertIsDisplayed()
+	}
+	
+	@Test
+	fun `falls back to the password when the fingerprints changed`() {
+		store.setPassword(password.toCharArray(), listOf(mail))
+		store.addFingerprint(store.fingerprintSetupCipher())
+		store.lock()
+		start()
+		rule.waitForIdle()
+		assertEquals(1, prompts)
+		viewModel.unlock(viewModel.fingerprintCipher()!!)
+		rule.onNodeWithText("Mail").assertIsDisplayed()
+		
+		AppSettings.lockOnLeave = true
+		viewModel.onLeave()
+		fingerprintKeys.delete()
+		assertEquals(null, viewModel.fingerprintCipher())
+		assertFalse(viewModel.hasFingerprint)
+		rule.onNodeWithText("fingerprints or faces on this phone changed", substring = true).assertExists()
+		viewModel.unlock(password.toCharArray())
+		rule.onNodeWithText("Mail").assertIsDisplayed()
+	}
+	
+	@Test
+	fun `starts over without the password`() {
+		store.setPassword(password.toCharArray(), listOf(mail))
+		store.lock()
+		start()
+		click("Forgot your password?")
+		click("Start over")
+		rule.onNodeWithText("Nothing here yet").assertIsDisplayed()
+		assertFalse(AppSettings.authenticationEnabled)
+		assertTrue(folder.root.listFiles()!!.any { "unreadable" in it.name })
+	}
+	
+	@Test
+	fun `offers a password once to someone who already used the lock`() {
+		AppSettings.authenticationEnabled = true
+		start(mail)
+		viewModel.unlock()
+		rule.onNodeWithText("Encrypt with a password?").assertIsDisplayed()
+		click("Not now")
+		rule.onAllNodesWithText("Encrypt with a password?").assertCountEquals(0)
+		rule.onNodeWithText("Mail").assertIsDisplayed()
 	}
 }

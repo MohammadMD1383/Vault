@@ -110,7 +110,7 @@
     <string name="palette_ember">Ember</string>
     <string name="settings_security">Security and privacy</string>
     <string name="settings_enable_auth">Lock the vault</string>
-    <string name="settings_enable_auth_text">Ask for your fingerprint, face or screen lock</string>
+    <string name="settings_enable_auth_text">Encrypt it with a password that only you know</string>
     <string name="settings_enable_re_auth">Lock when leaving</string>
     <string name="settings_enable_re_auth_text">Ask again every time you come back</string>
     <string name="settings_hide_in_recents">Hide from recent apps</string>
@@ -147,4 +147,30 @@
     <string name="error_wrong_password">Wrong password, or a damaged file</string>
     <string name="error_short_password">Use at least %1$d characters</string>
     <string name="error_passwords_differ">The passwords don’t match</string>
+
+    <!-- vault password and fingerprint -->
+    <string name="text_not_now">Not now</string>
+    <string name="text_use_password">Use password</string>
+    <string name="text_choose_password">Choose a password</string>
+    <string name="text_change_password">Change the password</string>
+    <string name="text_forgot_password">Forgot your password?</string>
+    <string name="lock_text_password">Enter your Vault password to decrypt it</string>
+    <string name="lock_text_fingerprint">Use your fingerprint, your face or your Vault password to decrypt it</string>
+    <string name="forgot_password_text">Nobody can open this vault without its password. You can start with an empty one and import a backup if you have one. The locked vault is set aside, not deleted.</string>
+    <string name="fingerprint_add_title">Unlock with your fingerprint or face</string>
+    <string name="fingerprint_add_text">You can still use your password</string>
+    <string name="offer_password_title">Encrypt with a password?</string>
+    <string name="offer_password_text">Until now the lock was only a screen in front of your vault. With a password, your vault can’t be decrypted until you enter it or use your fingerprint.</string>
+    <string name="vault_password_text">Only this password can open your vault, along with your fingerprint if you add it. Nobody can recover it for you, so export a backup too.</string>
+    <string name="settings_lock_password_text">Encrypted with your password</string>
+    <string name="settings_lock_screen_text">Uses your screen lock. Choose a password to encrypt with it</string>
+    <string name="settings_password_text">It decrypts your vault. Backups have their own password</string>
+    <string name="settings_fingerprint">Fingerprint or face</string>
+    <string name="settings_fingerprint_text">Unlock without typing the password</string>
+    <string name="message_password_set">Your vault is encrypted with your password</string>
+    <string name="error_password_not_set">Couldn’t set the password. Nothing was changed</string>
+    <string name="error_wrong_vault_password">Wrong password</string>
+    <string name="error_fingerprint">That didn’t work. Use your password</string>
+    <string name="error_fingerprint_changed">The fingerprints or faces on this phone changed. Use your password, then turn this on again in the settings</string>
+    <string name="error_no_fingerprint">Add a fingerprint in your phone’s settings first. Some phones’ face unlock isn’t secure enough for this</string>
 </resources>
